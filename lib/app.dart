@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import 'landlord_profile/landlord_profile_screen.dart';
 import 'app_theme.dart';
 import 'welcome_screen.dart';
@@ -17,9 +18,8 @@ class App extends StatelessWidget {
       GoRoute(
         path: '/landlord/:id',
         name: 'landlord-profile',
-        builder: (context, state) => LandlordProfileScreen(
-          landlordId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            LandlordProfileScreen(landlordId: state.pathParameters['id']!),
       ),
     ],
   );

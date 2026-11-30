@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+if ! command -v dart >/dev/null 2>&1 || ! command -v flutter >/dev/null 2>&1; then
+  echo "The pre-commit checks need Flutter and Dart on PATH." >&2
+  echo "Check 'flutter --version' and 'dart --version' in this terminal." >&2
+  exit 1
+fi
+
+staged_dart_files=()
+while IFS= read -r -d '' file; do
+  staged_dart_files+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.dart')
+
+if ((${#staged_dart_files[@]} > 0)); then
+  echo "Checking formatting for staged Dart files..."
+  if ! dart format --output=none --set-exit-if-changed "${staged_dart_files[@]}"; then
+    echo "Format changed files with: dart format <file.dart>" >&2
+    exit 1
+  fi
+fi
+
+echo "Running flutter analyze..."
+flutter analyze
+
+echo "Running flutter test..."
+flutter test

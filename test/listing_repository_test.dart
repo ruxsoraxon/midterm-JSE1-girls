@@ -83,7 +83,10 @@ void main() {
       expect(roundTrip, equals(listing));
       expect(roundTrip.hashCode, equals(listing.hashCode));
 
-      final updated = listing.copyWith(monthlyRentUzs: 2400000, isAvailable: false);
+      final updated = listing.copyWith(
+        monthlyRentUzs: 2400000,
+        isAvailable: false,
+      );
       expect(updated.monthlyRentUzs, 2400000);
       expect(updated.isAvailable, isFalse);
       expect(updated.title, listing.title);
@@ -102,22 +105,25 @@ void main() {
       repository = ListingRepository();
     });
 
-    test('exposes non-empty sample listings and landlords with valid links', () {
-      final listings = repository.getAllListings();
-      final landlords = repository.getAllLandlords();
+    test(
+      'exposes non-empty sample listings and landlords with valid links',
+      () {
+        final listings = repository.getAllListings();
+        final landlords = repository.getAllLandlords();
 
-      expect(listings, isNotEmpty);
-      expect(landlords, isNotEmpty);
+        expect(listings, isNotEmpty);
+        expect(landlords, isNotEmpty);
 
-      for (final listing in listings) {
-        final owner = repository.getLandlordById(listing.landlordId);
-        expect(
-          owner,
-          isNotNull,
-          reason: 'Every sample listing must reference an existing landlord',
-        );
-      }
-    });
+        for (final listing in listings) {
+          final owner = repository.getLandlordById(listing.landlordId);
+          expect(
+            owner,
+            isNotNull,
+            reason: 'Every sample listing must reference an existing landlord',
+          );
+        }
+      },
+    );
 
     test('looks up listings and landlords by ID and filters correctly', () {
       final first = repository.getListingById('listing_1');

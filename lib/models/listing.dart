@@ -59,7 +59,7 @@ class Listing {
     required this.createdAt,
     required this.latitude,
     required this.longitude,
-    this.forWhom = ListingAudience.studentsWelcome,  
+    this.forWhom = ListingAudience.studentsWelcome,
   });
 
   factory Listing.fromMap(Map<String, dynamic> map) {
@@ -102,7 +102,7 @@ class Listing {
       'createdAt': createdAt.toIso8601String(),
       'latitude': latitude,
       'longitude': longitude,
-      'forWhom': forWhom.label, 
+      'forWhom': forWhom.label,
     };
   }
 
@@ -168,21 +168,21 @@ class Listing {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        landlordId,
-        title,
-        description,
-        district,
-        address,
-        monthlyRentUzs,
-        roomCount,
-        propertyType,
-        Object.hashAll(amenities),
-        Object.hashAll(photoUrls),
-        isAvailable,
-        createdAt,
-        latitude,
-        longitude,
-        forWhom,
-      );
+    id,
+    landlordId,
+    title,
+    description,
+    district,
+    address,
+    monthlyRentUzs,
+    roomCount,
+    propertyType,
+    Object.hashAll(amenities),
+    Object.hashAll(photoUrls),
+    isAvailable,
+    createdAt,
+    latitude,
+    longitude,
+    forWhom,
+  );
 }
