@@ -47,13 +47,16 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
       description: _descriptionController.text.trim(),
     );
 
-    widget.onSubmitted?.call(result);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Room at "${result.address}" is ready to submit.'),
-      ),
-    );
+    final onSubmitted = widget.onSubmitted;
+    if (onSubmitted != null) {
+      onSubmitted(result);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Room at "${result.address}" is ready to submit.'),
+        ),
+      );
+    }
   }
 
   @override

@@ -19,17 +19,21 @@ The map pin and photo picker from the plan are not part of this folder.
   `Form` that shows inline errors, has a dropdown for who the room is for
   (students welcome by default) and calls `onSubmitted` with a
   `ListingFormData` when every field is valid.
+- `listing_preview_screen.dart`: displays the submitted form data for review;
+  it does not save or publish a listing.
 
 ## Main flow
 1. The landlord fills in address, rent, audience and description.
 2. Tapping Submit runs the validators in `ListingFormValidators`. The rent
    validator uses `parseRentUzs`.
 3. If any field is invalid, its error message appears and nothing is submitted.
-4. If all fields are valid, the screen builds a `ListingFormData`, passes it to
-   `onSubmitted`, and shows a snackbar saying the room is ready to submit.
+4. If all fields are valid, the screen builds a `ListingFormData` and passes it
+   to `onSubmitted`. In the app, the callback opens the preview; standalone
+   callers without a callback get a snackbar.
 
 ## Dependencies
 - Uses: Flutter Material widgets (`package:flutter/material.dart`).
 - Used by: `test/listing_form_screen_test.dart` and
-  `test/listing_form_rules_test.dart`. Navigation and the shared listing model
-  will connect to it later.
+  `test/listing_form_rules_test.dart`. `lib/app.dart` opens the preview route
+  with the returned data. Publishing through the shared listing repository is
+  later work.

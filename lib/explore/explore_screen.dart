@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'explore_providers.dart';
 import 'listing_card.dart';
@@ -70,8 +71,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     itemCount: listings.length,
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        ListingCard(listing: listings[index]),
+                    itemBuilder: (context, index) {
+                      final listing = listings[index];
+                      return ListingCard(
+                        listing: listing,
+                        onTap: () => context.pushNamed(
+                          'listing-details',
+                          pathParameters: {'id': listing.id},
+                        ),
+                      );
+                    },
                   ),
           ),
         ],

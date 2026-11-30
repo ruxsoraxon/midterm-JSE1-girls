@@ -1,19 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'landlord_profile/landlord_profile_screen.dart';
 import 'app_theme.dart';
+import 'explore/explore_screen.dart';
+import 'landlord_profile/landlord_profile_screen.dart';
+import 'listing_details/listing_details_screen.dart';
+import 'listing_form/create_listing_form_screen.dart';
+import 'listing_form/listing_form_data.dart';
+import 'listing_form/listing_preview_screen.dart';
 import 'welcome_screen.dart';
 
 class App extends StatelessWidget {
-  const App({super.key});
+  const App({super.key, this.router});
 
-  static final GoRouter _router = GoRouter(
+  final GoRouter? router;
+
+  static final GoRouter _router = createAppRouter();
+
+  @visibleForTesting
+  static GoRouter createAppRouter({String initialLocation = '/'}) => GoRouter(
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/',
         name: 'welcome',
         builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: '/explore',
+        name: 'explore',
+        builder: (context, state) => const ExploreScreen(),
+      ),
+      GoRoute(
+        path: '/listings/new',
+        name: 'create-listing',
+        builder: (context, state) => CreateListingFormScreen(
+          onSubmitted: (data) =>
+              context.pushNamed('listing-preview', extra: data),
+        ),
+      ),
+      GoRoute(
+        path: '/listings/new/preview',
+        name: 'listing-preview',
+        builder: (context, state) => ListingPreviewScreen(
+          data: state.extra is ListingFormData
+              ? state.extra! as ListingFormData
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '/listings/:id',
+        name: 'listing-details',
+        builder: (context, state) =>
+            ListingDetailsScreen(listingId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/landlord/:id',
@@ -29,7 +68,7 @@ class App extends StatelessWidget {
     return MaterialApp.router(
       title: 'Real Landlords for Students',
       theme: AppTheme.light,
-      routerConfig: _router,
+      routerConfig: router ?? _router,
     );
   }
 }
