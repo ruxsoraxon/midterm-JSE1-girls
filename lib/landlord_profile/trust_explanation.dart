@@ -28,26 +28,29 @@ TrustExplanation explainTrust(int activePostingCount) {
 
   return switch (badge) {
     LandlordTrustBadge.likelyOwner => TrustExplanation(
-        badge: badge,
-        activePostingCount: activePostingCount,
-        reason: 'This landlord has $postings. People who rent out their own '
-            'home usually list 3 places or fewer.',
-        advice: 'Ask to meet the landlord and see the lease before paying.',
-      ),
+      badge: badge,
+      activePostingCount: activePostingCount,
+      reason:
+          'This landlord has $postings. People who rent out their own '
+          'home usually list 3 places or fewer.',
+      advice: 'Ask to meet the landlord and see the lease before paying.',
+    ),
     LandlordTrustBadge.checkCarefully => TrustExplanation(
-        badge: badge,
-        activePostingCount: activePostingCount,
-        reason: 'This landlord has $postings. Between 4 and 19 postings is '
-            'more than most owners list, so the account may manage rooms '
-            'for others.',
-        advice: 'Ask who owns the room and ask for the contract in writing.',
-      ),
+      badge: badge,
+      activePostingCount: activePostingCount,
+      reason:
+          'This landlord has $postings. Between 4 and 19 postings is '
+          'more than most owners list, so the account may manage rooms '
+          'for others.',
+      advice: 'Ask who owns the room and ask for the contract in writing.',
+    ),
     LandlordTrustBadge.likelyBroker => TrustExplanation(
-        badge: badge,
-        activePostingCount: activePostingCount,
-        reason: 'This landlord has $postings. 20 or more postings usually '
-            'means a broker or agency, not an owner.',
-        advice: 'Ask about broker fees before you agree to anything.',
-      ),
+      badge: badge,
+      activePostingCount: activePostingCount,
+      reason:
+          'This landlord has $postings. 20 or more postings usually '
+          'means a broker or agency, not an owner.',
+      advice: 'Ask about broker fees before you agree to anything.',
+    ),
   };
 }

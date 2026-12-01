@@ -36,6 +36,37 @@ Use the PR template:
 - Use `Closes #<number>` when the PR fully completes an issue. Use
   `Refs #<number>` when it only contributes part of the work.
 
+## Local quality checks
+
+Install the repository's pre-commit hook once in each clone, from the
+repository root:
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+The hook checks formatting for staged Dart files, then runs `flutter analyze`
+and the full `flutter test` suite. If formatting fails, format the reported
+files with `dart format <file.dart>` and stage them again. If analysis or tests
+fail, fix the reported issue before committing. Run `flutter pub get` after
+checking out the project or changing dependencies.
+
+The hook requires Git, Flutter, and Dart to be available in the terminal where
+Git runs. On Windows, use Git Bash or a terminal with Git for Windows and the
+Flutter SDK on `PATH`. If the hook cannot find Flutter or Dart, check
+`flutter --version` and `dart --version` in that same terminal.
+
+Hooks are local safeguards and can be skipped with Git's `--no-verify` option.
+The GitHub Actions checks are the merge gate and must pass for every PR.
+
+## GitHub merge gate
+
+The `Flutter CI` workflow runs on every pull request targeting `main`. In the
+repository's branch protection rules, require a pull request and require all
+five checks before merging: `Dart formatting`, `Flutter analyze`,
+`Flutter tests`, `Android debug build`, and `Web build`. Restrict direct pushes
+to `main`. Do not add path filters that skip these required checks.
+
 ## Flutter implementation
 
 - Use Riverpod consistently for app state and `go_router` for navigation.

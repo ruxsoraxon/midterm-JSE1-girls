@@ -10,17 +10,14 @@ Future<void> pumpProfile(WidgetTester tester, String landlordId) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      child: MaterialApp(
-        home: LandlordProfileScreen(landlordId: landlordId),
-      ),
+      child: MaterialApp(home: LandlordProfileScreen(landlordId: landlordId)),
     ),
   );
 }
 
 void main() {
   group('LandlordProfileScreen', () {
-    testWidgets('shows landlord activity and student feedback',
-        (tester) async {
+    testWidgets('shows landlord activity and student feedback', (tester) async {
       await pumpProfile(tester, 'landlord_1');
 
       expect(find.text('Azizbek Karimov'), findsOneWidget);
@@ -30,8 +27,9 @@ void main() {
       expect(find.text('Active postings: 2 of 2'), findsOneWidget);
     });
 
-    testWidgets('shows the trust badge with a deterministic explanation',
-        (tester) async {
+    testWidgets('shows the trust badge with a deterministic explanation', (
+      tester,
+    ) async {
       await pumpProfile(tester, 'landlord_1');
 
       expect(find.text('Trust indicator'), findsOneWidget);

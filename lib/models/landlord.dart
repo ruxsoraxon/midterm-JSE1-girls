@@ -1,5 +1,4 @@
 enum LandlordTrustBadge {
-
   likelyOwner('Likely owner'),
 
   checkCarefully('Check carefully'),
@@ -115,14 +114,14 @@ class Landlord {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        phone,
-        isVerified,
-        trustSummary,
-        rating,
-        reviewCount,
-        joinedAt,
-        avatarUrl,
-      );
+    id,
+    name,
+    phone,
+    isVerified,
+    trustSummary,
+    rating,
+    reviewCount,
+    joinedAt,
+    avatarUrl,
+  );
 }

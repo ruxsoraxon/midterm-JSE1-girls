@@ -21,15 +21,18 @@ class LandlordProfile {
 }
 
 /// Builds the profile for a landlord id, or null when the id is unknown.
-final landlordProfileProvider =
-    Provider.family<LandlordProfile?, String>((ref, landlordId) {
+final landlordProfileProvider = Provider.family<LandlordProfile?, String>((
+  ref,
+  landlordId,
+) {
   final repository = ref.watch(listingRepositoryProvider);
   final landlord = repository.getLandlordById(landlordId);
   if (landlord == null) return null;
 
   final listings = repository.getListingsByLandlord(landlordId);
-  final activePostingCount =
-      listings.where((listing) => listing.isAvailable).length;
+  final activePostingCount = listings
+      .where((listing) => listing.isAvailable)
+      .length;
 
   return LandlordProfile(
     landlord: landlord,
