@@ -63,69 +63,74 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Post a room')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                key: const Key('listing_address_field'),
-                controller: _addressController,
-                decoration: const InputDecoration(
-                  labelText: 'Address',
-                  hintText: 'e.g. St. Movarounnahr, 24, Mirzo Ulugbek',
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('listing_address_field'),
+                  controller: _addressController,
+                  decoration: const InputDecoration(
+                    labelText: 'Address',
+                    hintText: 'e.g. St. Movarounnahr, 24, Mirzo Ulugbek',
+                  ),
+                  validator: ListingFormValidators.validateAddress,
                 ),
-                validator: ListingFormValidators.validateAddress,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('listing_rent_field'),
-                controller: _rentController,
-                keyboardType: TextInputType.text,
-                decoration: const InputDecoration(
-                  labelText: 'Rent for the whole apartment (UZS / month)',
-                  hintText: 'e.g. 3.5M or 3500000',
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('listing_rent_field'),
+                  controller: _rentController,
+                  keyboardType: TextInputType.text,
+                  decoration: const InputDecoration(
+                    labelText: 'Rent for the whole apartment (UZS / month)',
+                    hintText: 'e.g. 3.5M or 3500000',
+                  ),
+                  validator: ListingFormValidators.validateMonthlyRent,
                 ),
-                validator: ListingFormValidators.validateMonthlyRent,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<ListingFormAudience>(
-                key: const Key('listing_audience_field'),
-                initialValue: _audience,
-                decoration: const InputDecoration(labelText: 'Who is it for?'),
-                items: [
-                  for (final audience in ListingFormAudience.values)
-                    DropdownMenuItem(
-                      value: audience,
-                      child: Text(audience.label),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _audience = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('listing_description_field'),
-                controller: _descriptionController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Short description',
-                  hintText: 'e.g. 2 rooms, 2 students, 1.75M each',
+                const SizedBox(height: 16),
+                DropdownButtonFormField<ListingFormAudience>(
+                  key: const Key('listing_audience_field'),
+                  initialValue: _audience,
+                  decoration: const InputDecoration(
+                    labelText: 'Who is it for?',
+                  ),
+                  items: [
+                    for (final audience in ListingFormAudience.values)
+                      DropdownMenuItem(
+                        value: audience,
+                        child: Text(audience.label),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _audience = value);
+                    }
+                  },
                 ),
-                validator: ListingFormValidators.validateDescription,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                key: const Key('submit_listing_button'),
-                onPressed: _handleSubmit,
-                child: const Text('Submit room'),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('listing_description_field'),
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Short description',
+                    hintText: 'e.g. 2 rooms, 2 students, 1.75M each',
+                  ),
+                  validator: ListingFormValidators.validateDescription,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  key: const Key('submit_listing_button'),
+                  onPressed: _handleSubmit,
+                  child: const Text('Submit room'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

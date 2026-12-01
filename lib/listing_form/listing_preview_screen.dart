@@ -16,9 +16,12 @@ class ListingPreviewScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Preview room')),
-      body: formData == null
-          ? const _PreviewUnavailable()
-          : _PreviewContent(data: formData),
+      body: SafeArea(
+        top: false,
+        child: formData == null
+            ? const _PreviewUnavailable()
+            : _PreviewContent(data: formData),
+      ),
     );
   }
 }

@@ -19,9 +19,12 @@ class ListingDetailsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Room details')),
-      body: listing == null
-          ? const _ListingNotFound()
-          : _ListingDetails(listing: listing),
+      body: SafeArea(
+        top: false,
+        child: listing == null
+            ? const _ListingNotFound()
+            : _ListingDetails(listing: listing),
+      ),
     );
   }
 }

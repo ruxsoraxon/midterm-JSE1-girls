@@ -39,51 +39,54 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Explore rooms')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              key: const Key('explore_search_field'),
-              controller: _controller,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search by district, title or amenity',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: query.isEmpty
-                    ? null
-                    : IconButton(
-                        key: const Key('explore_clear_button'),
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: _clearSearch,
-                      ),
-              ),
-              onChanged: (value) =>
-                  ref.read(exploreQueryProvider.notifier).setQuery(value),
-            ),
-          ),
-          Expanded(
-            child: listings.isEmpty
-                ? _EmptyState(query: query.trim(), onClear: _clearSearch)
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    itemCount: listings.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final listing = listings[index];
-                      return ListingCard(
-                        listing: listing,
-                        onTap: () => context.pushNamed(
-                          'listing-details',
-                          pathParameters: {'id': listing.id},
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                key: const Key('explore_search_field'),
+                controller: _controller,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search by district, title or amenity',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          key: const Key('explore_clear_button'),
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close),
+                          onPressed: _clearSearch,
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                ),
+                onChanged: (value) =>
+                    ref.read(exploreQueryProvider.notifier).setQuery(value),
+              ),
+            ),
+            Expanded(
+              child: listings.isEmpty
+                  ? _EmptyState(query: query.trim(), onClear: _clearSearch)
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      itemCount: listings.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final listing = listings[index];
+                        return ListingCard(
+                          listing: listing,
+                          onTap: () => context.pushNamed(
+                            'listing-details',
+                            pathParameters: {'id': listing.id},
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
