@@ -30,9 +30,8 @@ class ListingDetailsScreen extends ConsumerWidget {
               key: const Key('details_save_action'),
               tooltip: isSaved ? 'Unsave listing' : 'Save listing',
               icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
-              onPressed: () => ref
-                  .read(savedListingIdsProvider.notifier)
-                  .toggle(listing.id),
+              onPressed: () =>
+                  ref.read(savedListingIdsProvider.notifier).toggle(listing.id),
             ),
         ],
       ),
