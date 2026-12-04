@@ -51,10 +51,7 @@ class _EmptyRequests extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             const SizedBox(height: 16),
-            Text(
-              'No viewing requests yet',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('No viewing requests yet', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Open a room you like and tap "Request a viewing" '
