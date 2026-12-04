@@ -87,6 +87,7 @@ class _ListingDetails extends StatelessWidget {
         Text('About this room', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(listing.description, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('request_viewing_button'),
           onPressed: () => context.pushNamed(
@@ -96,7 +97,7 @@ class _ListingDetails extends StatelessWidget {
           icon: const Icon(Icons.event_available_outlined),
           label: const Text('Request a viewing'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => context.pushNamed(
             'landlord-profile',
