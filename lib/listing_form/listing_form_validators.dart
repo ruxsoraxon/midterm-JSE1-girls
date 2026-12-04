@@ -1,3 +1,4 @@
+import 'listing_form_data.dart';
 import 'rent_parser.dart';
 
 class ListingFormValidators {
@@ -44,6 +45,53 @@ class ListingFormValidators {
     }
     if (trimmed.length > 300) {
       return 'Description must be at most 300 characters.';
+    }
+    return null;
+  }
+
+  static String? validateTitle(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Title is required.';
+    }
+    if (trimmed.length < 5) {
+      return 'Title must be at least 5 characters.';
+    }
+    if (trimmed.length > 80) {
+      return 'Title must be at most 80 characters.';
+    }
+    return null;
+  }
+
+  static String? validateDistrict(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'District is required.';
+    }
+    if (trimmed.length < 3) {
+      return 'District must be at least 3 characters.';
+    }
+    return null;
+  }
+
+  static String? validateRoomCount(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Number of rooms is required.';
+    }
+    final rooms = int.tryParse(trimmed);
+    if (rooms == null || rooms < 1 || rooms > 10) {
+      return 'Enter a number of rooms between 1 and 10.';
+    }
+    return null;
+  }
+
+  static String? validatePropertyType(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Choose a property type.';
+    }
+    if (!listingPropertyTypes.contains(value)) {
+      return 'Choose a property type from the list.';
     }
     return null;
   }

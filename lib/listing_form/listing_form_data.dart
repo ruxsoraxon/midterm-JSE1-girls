@@ -1,3 +1,9 @@
+const List<String> listingPropertyTypes = [
+  'Apartment',
+  'Private Room',
+  'Shared Room',
+];
+
 enum ListingFormAudience {
   studentsWelcome('Students welcome'),
   girls('Girls'),
