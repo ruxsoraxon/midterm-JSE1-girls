@@ -97,7 +97,6 @@ class _ListingDetails extends StatelessWidget {
           label: const Text('Request a viewing'),
         ),
         const SizedBox(height: 12),
-        const SizedBox(height: 24),
         OutlinedButton.icon(
           onPressed: () => context.pushNamed(
             'landlord-profile',
