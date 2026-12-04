@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/listing_repository.dart';
 import '../formatters.dart';
 import '../models/listing.dart';
+import '../saved/saved_providers.dart';
 
 class ListingDetailsScreen extends ConsumerWidget {
   const ListingDetailsScreen({super.key, required this.listingId});
@@ -16,14 +17,35 @@ class ListingDetailsScreen extends ConsumerWidget {
     final listing = ref
         .watch(listingRepositoryProvider)
         .getListingById(listingId);
+    final isSaved = listing != null
+        ? ref.watch(isListingSavedProvider(listing.id))
+        : false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Room details')),
+      appBar: AppBar(
+        title: const Text('Room details'),
+        actions: [
+          if (listing != null)
+            IconButton(
+              key: const Key('details_save_action'),
+              tooltip: isSaved ? 'Unsave listing' : 'Save listing',
+              icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+              onPressed: () =>
+                  ref.read(savedListingIdsProvider.notifier).toggle(listing.id),
+            ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: listing == null
             ? const _ListingNotFound()
-            : _ListingDetails(listing: listing),
+            : _ListingDetails(
+                listing: listing,
+                isSaved: isSaved,
+                onToggleSaved: () => ref
+                    .read(savedListingIdsProvider.notifier)
+                    .toggle(listing.id),
+              ),
       ),
     );
   }
@@ -49,9 +71,15 @@ class _ListingNotFound extends StatelessWidget {
 }
 
 class _ListingDetails extends StatelessWidget {
-  const _ListingDetails({required this.listing});
+  const _ListingDetails({
+    required this.listing,
+    required this.isSaved,
+    required this.onToggleSaved,
+  });
 
   final Listing listing;
+  final bool isSaved;
+  final VoidCallback onToggleSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +103,13 @@ class _ListingDetails extends StatelessWidget {
         Text(
           formatRentUzs(listing.monthlyRentUzs),
           style: theme.textTheme.titleLarge?.copyWith(color: colors.primary),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.tonalIcon(
+          key: const Key('details_save_button'),
+          onPressed: onToggleSaved,
+          icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+          label: Text(isSaved ? 'Saved' : 'Save listing'),
         ),
         const SizedBox(height: 20),
         _DetailRow(label: 'Address', value: listing.address),
