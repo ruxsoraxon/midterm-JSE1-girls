@@ -9,6 +9,8 @@ import 'listing_form/create_listing_form_screen.dart';
 import 'listing_form/listing_form_data.dart';
 import 'listing_form/listing_preview_screen.dart';
 import 'welcome_screen.dart';
+import 'viewing_requests/viewing_request_form_screen.dart';
+import 'viewing_requests/viewing_requests_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -47,6 +49,17 @@ class App extends StatelessWidget {
               ? state.extra! as ListingFormData
               : null,
         ),
+      ),
+      GoRoute(
+        path: '/listings/:id/viewing-request',
+        name: 'viewing-request-form',
+        builder: (context, state) =>
+            ViewingRequestFormScreen(listingId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/viewing-requests',
+        name: 'viewing-requests',
+        builder: (context, state) => const ViewingRequestsScreen(),
       ),
       GoRoute(
         path: '/listings/:id',
