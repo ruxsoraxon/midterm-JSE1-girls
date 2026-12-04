@@ -1,23 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../formatters.dart';
 import '../models/listing.dart';
 
-String formatRentUzs(int amount) {
-  final digits = amount.toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) {
-      buffer.write(' ');
-    }
-    buffer.write(digits[i]);
-  }
-  return '$buffer UZS / month';
-}
-
 class ListingCard extends StatelessWidget {
-  const ListingCard({super.key, required this.listing});
+  const ListingCard({super.key, required this.listing, this.onTap});
 
   final Listing listing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,50 +16,54 @@ class ListingCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Thumbnail(photoUrls: listing.photoUrls),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    listing.title,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${listing.district} · ${listing.propertyType}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Thumbnail(photoUrls: listing.photoUrls),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      listing.title,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    formatRentUzs(listing.monthlyRentUzs),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
-                    ),
-                  ),
-                  if (!listing.isAvailable) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Not available',
+                      '${listing.district} · ${listing.propertyType}',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.error,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatRentUzs(listing.monthlyRentUzs),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                    if (!listing.isAvailable) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Not available',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

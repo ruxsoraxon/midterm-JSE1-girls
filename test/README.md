@@ -6,3 +6,7 @@ screen.
 
 - `listing_form_screen_test.dart` covers the Post a room form screen: required errors, bad rent, and valid submissions.
 - `listing_form_rules_test.dart` covers the rent parser and the field validators.
+- `app_navigation_test.dart` covers Explore, listing details, landlord profile,
+  and the listing form preview routes.
+- `listing_details_test.dart` covers populated and unknown listing details.
+- `listing_preview_screen_test.dart` covers preview data and the unavailable state.

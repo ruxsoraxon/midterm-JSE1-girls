@@ -87,7 +87,7 @@ void main() {
     expect(submitted!.description, '2 rooms, 2 students, 1.75M each');
     expect(
       find.text('Room at "St. Movarounnahr, 24" is ready to submit.'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

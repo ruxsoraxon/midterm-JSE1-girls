@@ -16,9 +16,12 @@ class LandlordProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Landlord profile')),
-      body: profile == null
-          ? const _NotFound()
-          : _ProfileBody(profile: profile),
+      body: SafeArea(
+        top: false,
+        child: profile == null
+            ? const _NotFound()
+            : _ProfileBody(profile: profile),
+      ),
     );
   }
 }
