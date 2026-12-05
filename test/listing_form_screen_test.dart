@@ -39,10 +39,12 @@ class _FakePhotoPicker implements ListingPhotoPicker {
   _FakePhotoPicker(this.batches);
 
   final List<List<ListingPhoto>> batches;
+  final List<int> limits = [];
   var _calls = 0;
 
   @override
-  Future<List<ListingPhoto>> pickPhotos() async {
+  Future<List<ListingPhoto>> pickPhotos({required int limit}) async {
+    limits.add(limit);
     if (_calls >= batches.length) {
       return const [];
     }
@@ -353,5 +355,20 @@ void main() {
     expect(find.text('Post a room'), findsOneWidget);
     expect(find.text('Photos (2/5)'), findsOneWidget);
     expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
+  });
+  testWidgets('Asks the picker only for the remaining photo slots', (
+    tester,
+  ) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0), _photo(1), _photo(2)],
+      [_photo(3)],
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker);
+    await _tapAddPhotos(tester);
+    expect(picker.limits, [5]);
+
+    await _tapAddPhotos(tester);
+    expect(picker.limits, [5, 2]);
   });
 }

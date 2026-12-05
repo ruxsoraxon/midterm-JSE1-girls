@@ -30,6 +30,7 @@ class ListingPhotoStrip extends StatelessWidget {
                   child: Image.memory(
                     photos[i].bytes,
                     fit: BoxFit.cover,
+                    cacheWidth: 192,
                     errorBuilder: (context, error, stackTrace) => ColoredBox(
                       color: colors.primaryContainer,
                       child: Icon(
