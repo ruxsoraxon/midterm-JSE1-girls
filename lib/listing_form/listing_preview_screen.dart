@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../formatters.dart';
 import '../models/listing.dart';
 import 'listing_form_data.dart';
+import 'listing_photo_strip.dart';
 
 class ListingPreviewScreen extends StatelessWidget {
   const ListingPreviewScreen({super.key, this.data});
@@ -13,7 +14,6 @@ class ListingPreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formData = data;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Preview room')),
       body: SafeArea(
@@ -65,18 +65,33 @@ class _PreviewContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(data.address, style: theme.textTheme.headlineSmall),
+        Text(data.title, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
+        Text(
+          '${data.district} · ${data.propertyType}',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
           formatRentUzs(data.monthlyRentUzs),
           style: theme.textTheme.titleLarge?.copyWith(color: colors.primary),
         ),
         const SizedBox(height: 20),
+        _PreviewRow(label: 'Address', value: data.address),
+        _PreviewRow(label: 'Rooms', value: '${data.roomCount}'),
         _PreviewRow(
           label: 'Who it is for',
           value: _sharedAudience(data.audience).label,
         ),
         _PreviewRow(label: 'Description', value: data.description),
+        Text('Photos', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        if (data.photos.isEmpty)
+          Text('No photos selected.', style: theme.textTheme.bodyLarge)
+        else
+          ListingPhotoStrip(photos: data.photos),
         const SizedBox(height: 16),
         Text(
           'Preview only. This room has not been saved or published.',
