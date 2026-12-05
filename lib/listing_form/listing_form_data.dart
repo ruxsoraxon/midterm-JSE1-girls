@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+const int maxListingPhotos = 5;
+
 const List<String> listingPropertyTypes = [
   'Apartment',
   'Private Room',
@@ -14,6 +18,13 @@ enum ListingFormAudience {
   final String label;
 }
 
+class ListingPhoto {
+  const ListingPhoto({required this.name, required this.bytes});
+
+  final String name;
+  final Uint8List bytes;
+}
+
 class ListingFormData {
   const ListingFormData({
     required this.title,
@@ -24,6 +35,7 @@ class ListingFormData {
     required this.monthlyRentUzs,
     required this.audience,
     required this.description,
+    this.photos = const [],
   });
 
   final String title;
@@ -34,4 +46,5 @@ class ListingFormData {
   final int monthlyRentUzs;
   final ListingFormAudience audience;
   final String description;
+  final List<ListingPhoto> photos;
 }

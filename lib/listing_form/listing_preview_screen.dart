@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../formatters.dart';
 import '../models/listing.dart';
 import 'listing_form_data.dart';
+import 'listing_photo_strip.dart';
 
 class ListingPreviewScreen extends StatelessWidget {
   const ListingPreviewScreen({super.key, this.data});
@@ -85,6 +86,12 @@ class _PreviewContent extends StatelessWidget {
           value: _sharedAudience(data.audience).label,
         ),
         _PreviewRow(label: 'Description', value: data.description),
+        Text('Photos', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        if (data.photos.isEmpty)
+          Text('No photos selected.', style: theme.textTheme.bodyLarge)
+        else
+          ListingPhotoStrip(photos: data.photos),
         const SizedBox(height: 16),
         Text(
           'Preview only. This room has not been saved or published.',

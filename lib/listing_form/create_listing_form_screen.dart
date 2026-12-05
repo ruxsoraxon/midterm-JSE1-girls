@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 
 import 'listing_form_data.dart';
 import 'listing_form_validators.dart';
+import 'listing_photo_picker.dart';
+import 'listing_photo_strip.dart';
 import 'rent_parser.dart';
 
 class CreateListingFormScreen extends StatefulWidget {
-  const CreateListingFormScreen({super.key, this.onSubmitted});
+  const CreateListingFormScreen({
+    super.key,
+    this.onSubmitted,
+    this.photoPicker,
+  });
 
   final ValueChanged<ListingFormData>? onSubmitted;
+  final ListingPhotoPicker? photoPicker;
 
   @override
   State<CreateListingFormScreen> createState() =>
@@ -22,6 +29,9 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
   final _roomsController = TextEditingController();
   final _rentController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final List<ListingPhoto> _photos = [];
+  late final ListingPhotoPicker _photoPicker =
+      widget.photoPicker ?? GalleryListingPhotoPicker();
   String? _propertyType;
   ListingFormAudience _audience = ListingFormAudience.studentsWelcome;
 
@@ -34,6 +44,42 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     _rentController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _addPhotos() async {
+    final remaining = maxListingPhotos - _photos.length;
+    if (remaining <= 0) {
+      return;
+    }
+
+    final List<ListingPhoto> picked;
+    try {
+      picked = await _photoPicker.pickPhotos();
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the photo picker.')),
+      );
+      return;
+    }
+    if (!mounted || picked.isEmpty) {
+      return;
+    }
+
+    setState(() => _photos.addAll(picked.take(remaining)));
+    if (picked.length > remaining) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only $maxListingPhotos photos can be added.'),
+        ),
+      );
+    }
+  }
+
+  void _removePhoto(int index) {
+    setState(() => _photos.removeAt(index));
   }
 
   void _handleSubmit() {
@@ -58,6 +104,7 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
       monthlyRentUzs: rent,
       audience: _audience,
       description: _descriptionController.text.trim(),
+      photos: List.unmodifiable(_photos),
     );
 
     final onSubmitted = widget.onSubmitted;
@@ -179,6 +226,24 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
                   ),
                   validator: ListingFormValidators.validateDescription,
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  'Photos (${_photos.length}/$maxListingPhotos)',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('add_photos_button'),
+                  onPressed: _photos.length >= maxListingPhotos
+                      ? null
+                      : _addPhotos,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: const Text('Add photos'),
+                ),
+                if (_photos.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  ListingPhotoStrip(photos: _photos, onRemove: _removePhoto),
+                ],
                 const SizedBox(height: 24),
                 ElevatedButton(
                   key: const Key('submit_listing_button'),

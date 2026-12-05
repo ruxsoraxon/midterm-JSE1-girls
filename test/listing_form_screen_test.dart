@@ -1,20 +1,59 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:real_landlords_for_students/listing_form/create_listing_form_screen.dart';
 import 'package:real_landlords_for_students/listing_form/listing_form_data.dart';
+import 'package:real_landlords_for_students/listing_form/listing_photo_picker.dart';
+import 'package:real_landlords_for_students/listing_form/listing_preview_screen.dart';
 
 Future<void> _pumpForm(
   WidgetTester tester, {
   ValueChanged<ListingFormData>? onSubmitted,
+  ListingPhotoPicker? photoPicker,
 }) async {
   tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    MaterialApp(home: CreateListingFormScreen(onSubmitted: onSubmitted)),
+    MaterialApp(
+      home: CreateListingFormScreen(
+        onSubmitted: onSubmitted,
+        photoPicker: photoPicker,
+      ),
+    ),
   );
+  await tester.pumpAndSettle();
+}
+
+final _pngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
+
+ListingPhoto _photo(int index) =>
+    ListingPhoto(name: 'room_$index.png', bytes: _pngBytes);
+
+class _FakePhotoPicker implements ListingPhotoPicker {
+  _FakePhotoPicker(this.batches);
+
+  final List<List<ListingPhoto>> batches;
+  var _calls = 0;
+
+  @override
+  Future<List<ListingPhoto>> pickPhotos() async {
+    if (_calls >= batches.length) {
+      return const [];
+    }
+    return batches[_calls++];
+  }
+}
+
+Future<void> _tapAddPhotos(WidgetTester tester) async {
+  final button = find.byKey(const Key('add_photos_button'));
+  await tester.ensureVisible(button);
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -169,7 +208,6 @@ void main() {
     expect(submitted!.monthlyRentUzs, 2800000);
     expect(submitted!.audience, ListingFormAudience.girls);
   });
-
   testWidgets('Shows a snackbar when no callback is provided', (tester) async {
     await _pumpForm(tester);
     await _fillCoreDetails(tester);
@@ -187,5 +225,133 @@ void main() {
       find.text('Room at "St. Movarounnahr, 24" is ready to submit.'),
       findsOneWidget,
     );
+  });
+  testWidgets('Adds selected photos and shows their previews', (tester) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0), _photo(1), _photo(2)],
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker);
+    await _tapAddPhotos(tester);
+
+    expect(find.text('Photos (3/5)'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_0')), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_2')), findsOneWidget);
+  });
+
+  testWidgets('Removes a selected photo', (tester) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0), _photo(1), _photo(2)],
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker);
+    await _tapAddPhotos(tester);
+
+    final remove = find.byKey(const Key('remove_photo_1'));
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos (2/5)'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_2')), findsNothing);
+  });
+
+  testWidgets('Keeps at most five photos', (tester) async {
+    final picker = _FakePhotoPicker([
+      [for (var i = 0; i < 7; i++) _photo(i)],
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker);
+    await _tapAddPhotos(tester);
+
+    expect(find.text('Photos (5/5)'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_4')), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_5')), findsNothing);
+    expect(find.text('Only 5 photos can be added.'), findsOneWidget);
+
+    final button = tester.widget<OutlinedButton>(
+      find.byKey(const Key('add_photos_button')),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('Submits the selected photos with the form data', (tester) async {
+    ListingFormData? submitted;
+    final picker = _FakePhotoPicker([
+      [_photo(0), _photo(1)],
+    ]);
+
+    await _pumpForm(
+      tester,
+      onSubmitted: (data) => submitted = data,
+      photoPicker: picker,
+    );
+    await _fillCoreDetails(tester);
+    await _enterField(tester, 'listing_address_field', 'St. Movarounnahr, 24');
+    await _enterField(tester, 'listing_rent_field', '3500000');
+    await _enterField(
+      tester,
+      'listing_description_field',
+      'Quiet apartment near the university.',
+    );
+    await _tapAddPhotos(tester);
+
+    await _tapSubmit(tester);
+
+    expect(submitted, isNotNull);
+    expect(submitted!.photos.map((photo) => photo.name), [
+      'room_0.png',
+      'room_1.png',
+    ]);
+  });
+
+  testWidgets('Keeps the photos when returning from the preview', (
+    tester,
+  ) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0), _photo(1)],
+    ]);
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => CreateListingFormScreen(
+            photoPicker: picker,
+            onSubmitted: (data) => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ListingPreviewScreen(data: data),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _fillCoreDetails(tester);
+    await _enterField(tester, 'listing_address_field', 'St. Movarounnahr, 24');
+    await _enterField(tester, 'listing_rent_field', '3500000');
+    await _enterField(
+      tester,
+      'listing_description_field',
+      'Quiet apartment near the university.',
+    );
+    await _tapAddPhotos(tester);
+
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preview room'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post a room'), findsOneWidget);
+    expect(find.text('Photos (2/5)'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
   });
 }
