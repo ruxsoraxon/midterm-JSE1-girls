@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/data/listing_repository.dart';
-import '../lib/explore/explore_screen.dart';
-import '../lib/models/listing.dart';
+import 'package:real_landlords_for_students/data/listing_repository.dart';
+import 'package:real_landlords_for_students/explore/explore_screen.dart';
+import 'package:real_landlords_for_students/models/listing.dart';
 
 Listing _listing({
   required String id,
@@ -93,7 +93,10 @@ void _expectVisible(Set<String> titles) {
 }
 
 Future<void> _enterMaxRent(WidgetTester tester, String value) async {
-  await tester.enterText(find.byKey(const Key('explore_max_rent_field')), value);
+  await tester.enterText(
+    find.byKey(const Key('explore_max_rent_field')),
+    value,
+  );
   await tester.pump();
 }
 
@@ -103,7 +106,10 @@ void main() {
       await _pumpExplore(tester);
 
       _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
-      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
+      expect(
+        find.byKey(const Key('explore_clear_filters_button')),
+        findsNothing,
+      );
     });
 
     testWidgets('filters by maximum monthly rent (limit is inclusive)', (
@@ -142,7 +148,9 @@ void main() {
       await _pumpExplore(tester);
 
       await tester.tap(
-        find.byKey(Key('explore_audience_${ListingAudience.studentsWelcome.name}')),
+        find.byKey(
+          Key('explore_audience_${ListingAudience.studentsWelcome.name}'),
+        ),
       );
       await tester.pump();
 
@@ -250,7 +258,10 @@ void main() {
             .text,
         isEmpty,
       );
-      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
+      expect(
+        find.byKey(const Key('explore_clear_filters_button')),
+        findsNothing,
+      );
     });
 
     testWidgets('clear filters from the empty state restores the list', (
