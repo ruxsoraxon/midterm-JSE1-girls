@@ -38,7 +38,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final listings = ref.watch(exploreListingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore rooms')),
+      appBar: AppBar(
+        title: const Text('Explore rooms'),
+        actions: [
+          IconButton(
+            key: const Key('my_requests_button'),
+            tooltip: 'My viewing requests',
+            icon: const Icon(Icons.event_note_outlined),
+            onPressed: () => context.pushNamed('viewing-requests'),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
