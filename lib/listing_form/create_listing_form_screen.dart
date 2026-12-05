@@ -54,8 +54,8 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
 
     final List<ListingPhoto> picked;
     try {
-          picked = await _photoPicker.pickPhotos(limit: remaining);  
-        } catch (_) {
+      picked = await _photoPicker.pickPhotos(limit: remaining);
+    } catch (_) {
       if (!mounted) {
         return;
       }
