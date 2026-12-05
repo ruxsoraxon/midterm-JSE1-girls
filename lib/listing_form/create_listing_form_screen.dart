@@ -16,14 +16,21 @@ class CreateListingFormScreen extends StatefulWidget {
 
 class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
   final _addressController = TextEditingController();
+  final _districtController = TextEditingController();
+  final _roomsController = TextEditingController();
   final _rentController = TextEditingController();
   final _descriptionController = TextEditingController();
+  String? _propertyType;
   ListingFormAudience _audience = ListingFormAudience.studentsWelcome;
 
   @override
   void dispose() {
+    _titleController.dispose();
     _addressController.dispose();
+    _districtController.dispose();
+    _roomsController.dispose();
     _rentController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -36,12 +43,18 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     }
 
     final rent = parseRentUzs(_rentController.text);
-    if (rent == null) {
+    final roomCount = int.tryParse(_roomsController.text.trim());
+    final propertyType = _propertyType;
+    if (rent == null || roomCount == null || propertyType == null) {
       return;
     }
 
     final result = ListingFormData(
+      title: _titleController.text.trim(),
+      district: _districtController.text.trim(),
       address: _addressController.text.trim(),
+      propertyType: propertyType,
+      roomCount: roomCount,
       monthlyRentUzs: rent,
       audience: _audience,
       description: _descriptionController.text.trim(),
@@ -73,6 +86,16 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextFormField(
+                  key: const Key('listing_title_field'),
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Listing title',
+                    hintText: 'e.g. Bright room near the metro',
+                  ),
+                  validator: ListingFormValidators.validateTitle,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
                   key: const Key('listing_address_field'),
                   controller: _addressController,
                   decoration: const InputDecoration(
@@ -80,6 +103,39 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
                     hintText: 'e.g. St. Movarounnahr, 24, Mirzo Ulugbek',
                   ),
                   validator: ListingFormValidators.validateAddress,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('listing_district_field'),
+                  controller: _districtController,
+                  decoration: const InputDecoration(
+                    labelText: 'District',
+                    hintText: 'e.g. Chilonzor',
+                  ),
+                  validator: ListingFormValidators.validateDistrict,
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: const Key('listing_property_type_field'),
+                  initialValue: _propertyType,
+                  decoration: const InputDecoration(labelText: 'Property type'),
+                  items: [
+                    for (final type in listingPropertyTypes)
+                      DropdownMenuItem(value: type, child: Text(type)),
+                  ],
+                  validator: ListingFormValidators.validatePropertyType,
+                  onChanged: (value) => setState(() => _propertyType = value),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('listing_rooms_field'),
+                  controller: _roomsController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Number of rooms',
+                    hintText: 'e.g. 2',
+                  ),
+                  validator: ListingFormValidators.validateRoomCount,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

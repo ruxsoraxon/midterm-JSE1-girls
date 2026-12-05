@@ -8,7 +8,11 @@ void main() {
     tester,
   ) async {
     const data = ListingFormData(
+      title: 'Bright room near Chilonzor',
+      district: 'Chilonzor',
       address: 'St. Movarounnahr, 24',
+      propertyType: 'Apartment',
+      roomCount: 2,
       monthlyRentUzs: 3500000,
       audience: ListingFormAudience.girls,
       description: 'Quiet apartment near the university.',
@@ -19,7 +23,10 @@ void main() {
     );
 
     expect(find.text('Preview room'), findsOneWidget);
+    expect(find.text('Bright room near Chilonzor'), findsOneWidget);
+    expect(find.text('Chilonzor · Apartment'), findsOneWidget);
     expect(find.text('St. Movarounnahr, 24'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(find.text('3 500 000 UZS / month'), findsOneWidget);
     expect(find.text('Girls'), findsOneWidget);
     expect(find.text('Quiet apartment near the university.'), findsOneWidget);

@@ -91,11 +91,16 @@ void main() {
     tester,
   ) async {
     const data = ListingFormData(
+      title: 'Bright room near Chilonzor',
+      district: 'Chilonzor',
       address: 'St. Movarounnahr, 24',
+      propertyType: 'Apartment',
+      roomCount: 2,
       monthlyRentUzs: 3500000,
       audience: ListingFormAudience.girls,
       description: 'Quiet apartment near the university.',
     );
+
     await _pumpWithBottomInset(tester, const ListingPreviewScreen(data: data));
 
     _expectScrollAreaAboveBottomInset(tester, find.byType(ListView));
