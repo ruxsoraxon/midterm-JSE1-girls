@@ -5,28 +5,35 @@ browses rooms.
 
 ## Responsibility
 Shows the sample listings from the listing data source and narrows them with a
-basic text search. Selecting a listing opens its details. Filters, sorting and
-map results are separate work.
+text search, a maximum monthly rent and one audience category. Selecting a
+listing opens its details. Sorting and map results are separate work.
 
 ## Files
-- `explore_providers.dart`: `exploreQueryProvider` holds the current search
-  text, and `exploreListingsProvider` asks `ListingRepository.searchListings`
-  for the matching listings.
-- `explore_screen.dart`: `ExploreScreen`, the search box, the result list and
-  the empty state with a "Clear search" button.
+- `explore_providers.dart`: `exploreQueryProvider` holds the search text,
+  `exploreMaxRentProvider` the rent limit (`null` = no limit) and
+  `exploreAudienceProvider` the selected category (`null` = all categories).
+  `exploreListingsProvider` asks `ListingRepository.searchListings` for the
+  matching listings.
+- `explore_screen.dart`: `ExploreScreen`, the search box, the rent field, the
+  three audience chips, the result list and the empty state with "Clear search"
+  and "Clear filters" buttons.
 - `listing_card.dart`: `ListingCard` for one listing (photo, title, district,
   rent, availability). Rent formatting comes from `lib/formatters.dart`.
 
 ## Main flow
 1. The screen reads the listings through `listingRepositoryProvider`; no data
    is written in the widget.
-2. Typing in the search box updates `exploreQueryProvider`.
+2. Typing in the search box, typing a rent limit (`3500000` or `3.5M`) or
+   tapping an audience chip updates its provider. Tapping the selected chip
+   again deselects it; with no chip selected every category is shown.
 3. `exploreListingsProvider` recomputes and the list shows the matches.
+   "Clear filters" resets rent and audience only, so the text search stays.
 4. Selecting a card passes the listing ID to the named details route.
-5. With no matches, the empty state names the search text and offers to clear it.
+5. With no matches, the empty state names the search text and/or says the
+   filters match nothing, and offers to clear them.
 
 ## Dependencies
 - Uses: `lib/data/listing_repository.dart`, `lib/models/listing.dart`, Riverpod.
 - Used by: the `/explore` route in `lib/app.dart`,
   `lib/listing_details/listing_details_screen.dart`, and
-  `test/explore_screen_test.dart`.
+  `test/explore_screen_test.dart`, `test/explore_filters_test.dart`.
