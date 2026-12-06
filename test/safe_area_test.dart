@@ -47,12 +47,12 @@ void _expectScrollAreaAboveBottomInset(WidgetTester tester, Finder scrollable) {
 
 void main() {
   testWidgets('Explore keeps its list above the system navigation inset', (
-  tester,
-) async {
-  await _pumpWithBottomInset(tester, const ExploreScreen());
+    tester,
+  ) async {
+    await _pumpWithBottomInset(tester, const ExploreScreen());
 
-  _expectScrollAreaAboveBottomInset(tester, find.byType(CustomScrollView));
-});
+    _expectScrollAreaAboveBottomInset(tester, find.byType(CustomScrollView));
+  });
 
   testWidgets('listing details keep their content above the bottom inset', (
     tester,

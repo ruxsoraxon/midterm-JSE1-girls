@@ -177,9 +177,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       key: const Key('explore_max_rent_field'),
                       controller: _rentController,
                       keyboardType: inMillions
-                          ? const TextInputType.numberWithOptions(
-                              decimal: true,
-                            )
+                          ? const TextInputType.numberWithOptions(decimal: true)
                           : TextInputType.number,
                       inputFormatters: [
                         inMillions

@@ -93,7 +93,10 @@ void _expectVisible(Set<String> titles) {
 }
 
 Future<void> _enterMaxRent(WidgetTester tester, String value) async {
-  await tester.enterText(find.byKey(const Key('explore_max_rent_field')), value);
+  await tester.enterText(
+    find.byKey(const Key('explore_max_rent_field')),
+    value,
+  );
   await tester.pump();
 }
 
@@ -105,9 +108,8 @@ Future<void> _selectUnit(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-String _unitLabel(WidgetTester tester) => tester
-    .widget<Text>(find.byKey(const Key('explore_rent_unit_label')))
-    .data!;
+String _unitLabel(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('explore_rent_unit_label'))).data!;
 
 void main() {
   group('Explore filters', () {
@@ -115,7 +117,10 @@ void main() {
       await _pumpExplore(tester);
 
       _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
-      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
+      expect(
+        find.byKey(const Key('explore_clear_filters_button')),
+        findsNothing,
+      );
     });
 
     testWidgets('filters by maximum monthly rent (limit is inclusive)', (
@@ -205,7 +210,9 @@ void main() {
       await _pumpExplore(tester);
 
       await tester.tap(
-        find.byKey(Key('explore_audience_${ListingAudience.studentsWelcome.name}')),
+        find.byKey(
+          Key('explore_audience_${ListingAudience.studentsWelcome.name}'),
+        ),
       );
       await tester.pump();
 
@@ -316,7 +323,10 @@ void main() {
             .text,
         isEmpty,
       );
-      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
+      expect(
+        find.byKey(const Key('explore_clear_filters_button')),
+        findsNothing,
+      );
     });
 
     testWidgets('clear filters after a no-match result restores the list', (
