@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../formatters.dart';
 import '../listing_form/rent_parser.dart';
 import '../models/listing.dart';
+import '../saved/saved_providers.dart';
+import 'explore_providers.dart';
+import 'listing_card.dart';
 import 'explore_providers.dart';
 import 'listing_card.dart';
 
@@ -103,11 +106,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final audience = ref.watch(exploreAudienceProvider);
     final hasFilters = ref.watch(exploreHasFiltersProvider);
     final inMillions = _rentUnit == _RentUnit.millions;
+    final savedCount = ref.watch(savedListingIdsProvider).length;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Explore rooms'),
         actions: [
+          TextButton.icon(
+            key: const Key('explore_saved_button'),
+            onPressed: () => context.pushNamed('saved'),
+            icon: const Icon(Icons.bookmark_border),
+            label: Text(savedCount > 0 ? 'Saved ($savedCount)' : 'Saved'),
+          ),
           IconButton(
             key: const Key('my_requests_button'),
             tooltip: 'My viewing requests',

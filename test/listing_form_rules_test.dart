@@ -105,4 +105,55 @@ void main() {
       );
     });
   });
+  group('Core listing detail validators', () {
+    test('title is required and has minimum and maximum lengths', () {
+      expect(ListingFormValidators.validateTitle(null), 'Title is required.');
+      expect(
+        ListingFormValidators.validateTitle('abc'),
+        'Title must be at least 5 characters.',
+      );
+      expect(
+        ListingFormValidators.validateTitle('a' * 81),
+        'Title must be at most 80 characters.',
+      );
+      expect(ListingFormValidators.validateTitle('Bright 2-room flat'), isNull);
+    });
+
+    test('district is required and has a minimum length', () {
+      expect(
+        ListingFormValidators.validateDistrict('  '),
+        'District is required.',
+      );
+      expect(
+        ListingFormValidators.validateDistrict('Ab'),
+        'District must be at least 3 characters.',
+      );
+      expect(ListingFormValidators.validateDistrict('Chilonzor'), isNull);
+    });
+
+    test('room count must be a whole number from 1 to 10', () {
+      const message = 'Enter a number of rooms between 1 and 10.';
+      expect(
+        ListingFormValidators.validateRoomCount(''),
+        'Number of rooms is required.',
+      );
+      expect(ListingFormValidators.validateRoomCount('0'), message);
+      expect(ListingFormValidators.validateRoomCount('11'), message);
+      expect(ListingFormValidators.validateRoomCount('two'), message);
+      expect(ListingFormValidators.validateRoomCount('2.5'), message);
+      expect(ListingFormValidators.validateRoomCount('2'), isNull);
+    });
+
+    test('property type must be one of the listed types', () {
+      expect(
+        ListingFormValidators.validatePropertyType(null),
+        'Choose a property type.',
+      );
+      expect(
+        ListingFormValidators.validatePropertyType('Castle'),
+        'Choose a property type from the list.',
+      );
+      expect(ListingFormValidators.validatePropertyType('Apartment'), isNull);
+    });
+  });
 }
