@@ -43,19 +43,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       appBar: AppBar(
         title: const Text('Explore rooms'),
         actions: [
- 20-feature-save-and-unsave-listings
           TextButton.icon(
             key: const Key('explore_saved_button'),
             onPressed: () => context.pushNamed('saved'),
             icon: const Icon(Icons.bookmark_border),
             label: Text(savedCount > 0 ? 'Saved ($savedCount)' : 'Saved'),
-
+          ),
           IconButton(
             key: const Key('my_requests_button'),
             tooltip: 'My viewing requests',
             icon: const Icon(Icons.event_note_outlined),
             onPressed: () => context.pushNamed('viewing-requests'),
- main
           ),
         ],
       ),
