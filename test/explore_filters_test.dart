@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:real_landlords_for_students/data/listing_repository.dart';
-import 'package:real_landlords_for_students/explore/explore_screen.dart';
-import 'package:real_landlords_for_students/models/listing.dart';
+import '../lib/data/listing_repository.dart';
+import '../lib/explore/explore_screen.dart';
+import '../lib/models/listing.dart';
 
 Listing _listing({
   required String id,
@@ -93,12 +93,21 @@ void _expectVisible(Set<String> titles) {
 }
 
 Future<void> _enterMaxRent(WidgetTester tester, String value) async {
-  await tester.enterText(
-    find.byKey(const Key('explore_max_rent_field')),
-    value,
-  );
+  await tester.enterText(find.byKey(const Key('explore_max_rent_field')), value);
   await tester.pump();
 }
+
+/// Opens the unit menu in the rent field and picks the unit with [key].
+Future<void> _selectUnit(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const Key('explore_rent_unit')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+String _unitLabel(WidgetTester tester) => tester
+    .widget<Text>(find.byKey(const Key('explore_rent_unit_label')))
+    .data!;
 
 void main() {
   group('Explore filters', () {
@@ -106,10 +115,7 @@ void main() {
       await _pumpExplore(tester);
 
       _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
-      expect(
-        find.byKey(const Key('explore_clear_filters_button')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
     });
 
     testWidgets('filters by maximum monthly rent (limit is inclusive)', (
@@ -120,11 +126,62 @@ void main() {
       await _enterMaxRent(tester, '3000000');
       _expectVisible({'Room A', 'Room B'});
 
-      await _enterMaxRent(tester, '3.5M');
+      await _enterMaxRent(tester, '3500000');
       _expectVisible({'Room A', 'Room B'});
 
-      await _enterMaxRent(tester, '4M');
+      await _enterMaxRent(tester, '4000000');
       _expectVisible({'Room A', 'Room B', 'Room C'});
+    });
+
+    testWidgets('filters by maximum monthly rent entered in millions', (
+      tester,
+    ) async {
+      await _pumpExplore(tester);
+      await _selectUnit(tester, 'explore_rent_unit_millions');
+
+      await _enterMaxRent(tester, '3.5');
+      _expectVisible({'Room A', 'Room B'});
+
+      await _enterMaxRent(tester, '3,5');
+      _expectVisible({'Room A', 'Room B'});
+
+      await _enterMaxRent(tester, '4');
+      _expectVisible({'Room A', 'Room B', 'Room C'});
+    });
+
+    testWidgets('uses a numeric keyboard for the rent field', (tester) async {
+      await _pumpExplore(tester);
+      TextField rentField() => tester.widget<TextField>(
+        find.byKey(const Key('explore_max_rent_field')),
+      );
+
+      expect(rentField().keyboardType, TextInputType.number);
+
+      await _selectUnit(tester, 'explore_rent_unit_millions');
+      expect(
+        rentField().keyboardType,
+        const TextInputType.numberWithOptions(decimal: true),
+      );
+    });
+
+    testWidgets('switching the unit keeps the same rent limit', (tester) async {
+      await _pumpExplore(tester);
+      TextField rentField() => tester.widget<TextField>(
+        find.byKey(const Key('explore_max_rent_field')),
+      );
+
+      expect(_unitLabel(tester), 'UZS');
+
+      await _enterMaxRent(tester, '3500000');
+      await _selectUnit(tester, 'explore_rent_unit_millions');
+      expect(_unitLabel(tester), 'Millions');
+      expect(rentField().controller!.text, '3.5');
+      _expectVisible({'Room A', 'Room B'});
+
+      await _selectUnit(tester, 'explore_rent_unit_uzs');
+      expect(_unitLabel(tester), 'UZS');
+      expect(rentField().controller!.text, '3500000');
+      _expectVisible({'Room A', 'Room B'});
     });
 
     for (final audience in ListingAudience.values) {
@@ -148,9 +205,7 @@ void main() {
       await _pumpExplore(tester);
 
       await tester.tap(
-        find.byKey(
-          Key('explore_audience_${ListingAudience.studentsWelcome.name}'),
-        ),
+        find.byKey(Key('explore_audience_${ListingAudience.studentsWelcome.name}')),
       );
       await tester.pump();
 
@@ -200,8 +255,11 @@ void main() {
 
       _expectVisible({});
       expect(find.text('No listings match your filters'), findsOneWidget);
+      // One reset action only: the inline one, not a second one in the
+      // empty state.
+      expect(find.text('Clear filters'), findsOneWidget);
       expect(
-        find.byKey(const Key('explore_empty_clear_filters_button')),
+        find.byKey(const Key('explore_clear_filters_button')),
         findsOneWidget,
       );
     });
@@ -258,21 +316,16 @@ void main() {
             .text,
         isEmpty,
       );
-      expect(
-        find.byKey(const Key('explore_clear_filters_button')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('explore_clear_filters_button')), findsNothing);
     });
 
-    testWidgets('clear filters from the empty state restores the list', (
+    testWidgets('clear filters after a no-match result restores the list', (
       tester,
     ) async {
       await _pumpExplore(tester);
 
       await _enterMaxRent(tester, '1000000');
-      await tester.tap(
-        find.byKey(const Key('explore_empty_clear_filters_button')),
-      );
+      await tester.tap(find.byKey(const Key('explore_clear_filters_button')));
       await tester.pump();
 
       _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
@@ -287,21 +340,23 @@ void main() {
       await _enterMaxRent(tester, '3500000');
       expect(find.text('Up to 3 500 000 UZS / month'), findsOneWidget);
 
-      await _enterMaxRent(tester, '4M');
+      await _selectUnit(tester, 'explore_rent_unit_millions');
+      await _enterMaxRent(tester, '4');
       expect(find.text('Up to 4 000 000 UZS / month'), findsOneWidget);
 
       await _enterMaxRent(tester, '');
-      expect(find.text('Amount in UZS'), findsOneWidget);
+      expect(find.text('Amount in millions of UZS'), findsOneWidget);
     });
 
-    testWidgets('invalid rent text shows an error and applies no limit', (
+    testWidgets('invalid rent shows an error and applies no limit', (
       tester,
     ) async {
       await _pumpExplore(tester);
+      await _selectUnit(tester, 'explore_rent_unit_millions');
 
-      await _enterMaxRent(tester, 'abc');
+      await _enterMaxRent(tester, '1.2.3');
 
-      expect(find.textContaining('Enter digits'), findsOneWidget);
+      expect(find.textContaining('Enter millions'), findsOneWidget);
       _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
     });
   });

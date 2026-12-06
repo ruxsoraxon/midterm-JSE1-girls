@@ -14,23 +14,24 @@ listing opens its details. Sorting and map results are separate work.
   `exploreAudienceProvider` the selected category (`null` = all categories).
   `exploreListingsProvider` asks `ListingRepository.searchListings` for the
   matching listings.
-- `explore_screen.dart`: `ExploreScreen`, the search box, the rent field, the
-  three audience chips, the result list and the empty state with "Clear search"
-  and "Clear filters" buttons.
+- `explore_screen.dart`: `ExploreScreen`, the search box, a "Filters" section
+  (the single "Clear filters" action, the rent field with a UZS / Millions
+  unit menu, and the three audience chips), the result list and the empty state
+  with a "Clear search" button.
 - `listing_card.dart`: `ListingCard` for one listing (photo, title, district,
   rent, availability). Rent formatting comes from `lib/formatters.dart`.
 
 ## Main flow
 1. The screen reads the listings through `listingRepositoryProvider`; no data
    is written in the widget.
-2. Typing in the search box, typing a rent limit (`3500000` or `3.5M`) or
+2. Typing in the search box, typing a rent limit (full UZS, or millions when "Millions" is selected) or
    tapping an audience chip updates its provider. Tapping the selected chip
    again deselects it; with no chip selected every category is shown.
 3. `exploreListingsProvider` recomputes and the list shows the matches.
    "Clear filters" resets rent and audience only, so the text search stays.
 4. Selecting a card passes the listing ID to the named details route.
 5. With no matches, the empty state names the search text and/or says the
-   filters match nothing, and offers to clear them.
+   filters match nothing. "Clear filters" stays in the Filters section.
 
 ## Dependencies
 - Uses: `lib/data/listing_repository.dart`, `lib/models/listing.dart`, Riverpod.
