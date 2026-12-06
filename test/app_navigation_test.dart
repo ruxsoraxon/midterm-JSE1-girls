@@ -51,25 +51,40 @@ void main() {
   testWidgets('valid form submission opens an editable preview', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await _pumpApp(tester, initialLocation: '/listings/new');
 
-    await tester.enterText(
-      find.byKey(const Key('listing_address_field')),
-      'St. Movarounnahr, 24',
-    );
-    await tester.enterText(
-      find.byKey(const Key('listing_rent_field')),
-      '3500000',
-    );
-    await tester.enterText(
-      find.byKey(const Key('listing_description_field')),
+    Future<void> enter(String key, String text) async {
+      final field = find.byKey(Key(key));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+    }
+
+    await enter('listing_title_field', 'Bright room near Chilonzor');
+    await enter('listing_address_field', 'St. Movarounnahr, 24');
+    await enter('listing_district_field', 'Chilonzor');
+    await enter('listing_rooms_field', '2');
+    await enter('listing_rent_field', '3500000');
+    await enter(
+      'listing_description_field',
       'Quiet apartment near the university.',
     );
+
+    final propertyType = find.byKey(const Key('listing_property_type_field'));
+    await tester.tap(propertyType);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apartment').last);
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.byKey(const Key('submit_listing_button')));
     await tester.tap(find.byKey(const Key('submit_listing_button')));
     await tester.pumpAndSettle();
 
     expect(find.text('Preview room'), findsOneWidget);
+    expect(find.text('Bright room near Chilonzor'), findsOneWidget);
+    expect(find.text('Chilonzor · Apartment'), findsOneWidget);
     expect(find.text('St. Movarounnahr, 24'), findsOneWidget);
     expect(
       find.text('Preview only. This room has not been saved or published.'),
@@ -78,7 +93,10 @@ void main() {
 
     await tester.tap(find.text('Edit listing'));
     await tester.pumpAndSettle();
+
     expect(find.text('Post a room'), findsOneWidget);
+    expect(find.text('Bright room near Chilonzor'), findsOneWidget);
     expect(find.text('St. Movarounnahr, 24'), findsOneWidget);
+    expect(find.text('Apartment'), findsOneWidget);
   });
 }
