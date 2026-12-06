@@ -9,8 +9,6 @@ import '../models/listing.dart';
 import '../saved/saved_providers.dart';
 import 'explore_providers.dart';
 import 'listing_card.dart';
-import 'explore_providers.dart';
-import 'listing_card.dart';
 
 /// How the student types the maximum rent: full UZS or millions of UZS.
 enum _RentUnit { uzs, millions }
