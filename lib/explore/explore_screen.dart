@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../saved/saved_providers.dart';
 import 'explore_providers.dart';
 import 'listing_card.dart';
 
@@ -36,11 +37,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget build(BuildContext context) {
     final query = ref.watch(exploreQueryProvider);
     final listings = ref.watch(exploreListingsProvider);
+    final savedCount = ref.watch(savedListingIdsProvider).length;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Explore rooms'),
         actions: [
+          TextButton.icon(
+            key: const Key('explore_saved_button'),
+            onPressed: () => context.pushNamed('saved'),
+            icon: const Icon(Icons.bookmark_border),
+            label: Text(savedCount > 0 ? 'Saved ($savedCount)' : 'Saved'),
+          ),
           IconButton(
             key: const Key('my_requests_button'),
             tooltip: 'My viewing requests',

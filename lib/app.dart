@@ -8,6 +8,7 @@ import 'listing_details/listing_details_screen.dart';
 import 'listing_form/create_listing_form_screen.dart';
 import 'listing_form/listing_form_data.dart';
 import 'listing_form/listing_preview_screen.dart';
+import 'saved/saved_listings_screen.dart';
 import 'welcome_screen.dart';
 import 'viewing_requests/viewing_request_form_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
@@ -32,6 +33,11 @@ class App extends StatelessWidget {
         path: '/explore',
         name: 'explore',
         builder: (context, state) => const ExploreScreen(),
+      ),
+      GoRoute(
+        path: '/saved',
+        name: 'saved',
+        builder: (context, state) => const SavedListingsScreen(),
       ),
       GoRoute(
         path: '/listings/new',
