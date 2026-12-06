@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../formatters.dart';
+import '../listing_form/rent_parser.dart';
+import '../models/listing.dart';
 import '../saved/saved_providers.dart';
 import 'explore_providers.dart';
 import 'listing_card.dart';
+
+/// How the student types the maximum rent: full UZS or millions of UZS.
+enum _RentUnit { uzs, millions }
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -15,17 +22,72 @@ class ExploreScreen extends ConsumerStatefulWidget {
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   late final TextEditingController _controller;
+  late final TextEditingController _rentController;
+  _RentUnit _rentUnit = _RentUnit.uzs;
+  bool _rentInvalid = false;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: ref.read(exploreQueryProvider));
+    final maxRent = ref.read(exploreMaxRentProvider);
+    _rentController = TextEditingController(
+      text: maxRent == null ? '' : _rentText(maxRent, _RentUnit.uzs),
+    );
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _rentController.dispose();
     super.dispose();
+  }
+
+  /// The rent in UZS for the text in the field, or null if it is empty or not
+  /// a valid amount above 0.
+  int? _parseRent(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    final parsed = parseRentUzs(
+      _rentUnit == _RentUnit.millions ? '${text}m' : text,
+    );
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
+  /// Writes [rent] (in UZS) the way the field shows it for [unit].
+  String _rentText(int rent, _RentUnit unit) {
+    if (unit == _RentUnit.uzs) return rent.toString();
+    final whole = rent ~/ 1000000;
+    final fraction = (rent % 1000000)
+        .toString()
+        .padLeft(6, '0')
+        .replaceFirst(RegExp(r'0+$'), '');
+    return fraction.isEmpty ? '$whole' : '$whole.$fraction';
+  }
+
+  void _onRentChanged(String value) {
+    final rent = _parseRent(value);
+    setState(() => _rentInvalid = value.trim().isNotEmpty && rent == null);
+    ref.read(exploreMaxRentProvider.notifier).setMaxRent(rent);
+  }
+
+  /// Switches the unit and rewrites the field so the filter does not change.
+  void _changeRentUnit(_RentUnit unit) {
+    if (unit == _rentUnit) return;
+    final rent = ref.read(exploreMaxRentProvider);
+    setState(() {
+      _rentUnit = unit;
+      _rentInvalid = false;
+      _rentController.text = rent == null ? '' : _rentText(rent, unit);
+    });
+  }
+
+  /// Resets the rent and audience filters. The text search is left as it is.
+  void _clearFilters() {
+    _rentController.clear();
+    setState(() => _rentInvalid = false);
+    ref.read(exploreMaxRentProvider.notifier).clear();
+    ref.read(exploreAudienceProvider.notifier).clear();
   }
 
   void _clearSearch() {
@@ -35,8 +97,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final query = ref.watch(exploreQueryProvider);
     final listings = ref.watch(exploreListingsProvider);
+    final maxRent = ref.watch(exploreMaxRentProvider);
+    final audience = ref.watch(exploreAudienceProvider);
+    final hasFilters = ref.watch(exploreHasFiltersProvider);
+    final inMillions = _rentUnit == _RentUnit.millions;
     final savedCount = ref.watch(savedListingIdsProvider).length;
 
     return Scaffold(
@@ -59,50 +126,195 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                key: const Key('explore_search_field'),
-                controller: _controller,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search by district, title or amenity',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(
-                          key: const Key('explore_clear_button'),
-                          tooltip: 'Clear search',
-                          icon: const Icon(Icons.close),
-                          onPressed: _clearSearch,
+        child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: TextField(
+                      key: const Key('explore_search_field'),
+                      controller: _controller,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search by district, title or amenity',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                key: const Key('explore_clear_button'),
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close),
+                                onPressed: _clearSearch,
+                              ),
+                      ),
+                      onChanged: (value) => ref
+                          .read(exploreQueryProvider.notifier)
+                          .setQuery(value),
+                    ),
+                  ),
+                  // Filter section: label, the one "Clear filters" action,
+                  // then the rent and audience controls.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: SizedBox(
+                      height: 40,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Filters',
+                              style: theme.textTheme.labelLarge,
+                            ),
+                          ),
+                          if (hasFilters)
+                            TextButton(
+                              key: const Key('explore_clear_filters_button'),
+                              onPressed: _clearFilters,
+                              child: const Text('Clear filters'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: TextField(
+                      key: const Key('explore_max_rent_field'),
+                      controller: _rentController,
+                      keyboardType: inMillions
+                          ? const TextInputType.numberWithOptions(decimal: true)
+                          : TextInputType.number,
+                      inputFormatters: [
+                        inMillions
+                            ? FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9.,]'),
+                              )
+                            : FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Maximum monthly rent',
+                        hintText: inMillions ? '3.5' : '3500000',
+                        suffixIcon: _RentUnitMenu(
+                          unit: _rentUnit,
+                          onSelected: _changeRentUnit,
                         ),
-                ),
-                onChanged: (value) =>
-                    ref.read(exploreQueryProvider.notifier).setQuery(value),
+                        helperText: maxRent != null
+                            ? 'Up to ${formatRentUzs(maxRent)}'
+                            : inMillions
+                            ? 'Amount in millions of UZS'
+                            : 'Amount in UZS',
+                        helperMaxLines: 2,
+                        errorText: _rentInvalid
+                            ? (inMillions
+                                  ? 'Enter millions above 0, for '
+                                        'example 3.5.'
+                                  : 'Enter an amount above 0, for '
+                                        'example 3500000.')
+                            : null,
+                        errorMaxLines: 2,
+                      ),
+                      onChanged: _onRentChanged,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final option in ListingAudience.values)
+                            ChoiceChip(
+                              key: Key('explore_audience_${option.name}'),
+                              label: Text(option.label),
+                              selected: audience == option,
+                              onSelected: (selected) => ref
+                                  .read(exploreAudienceProvider.notifier)
+                                  .select(selected ? option : null),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Expanded(
-              child: listings.isEmpty
-                  ? _EmptyState(query: query.trim(), onClear: _clearSearch)
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      itemCount: listings.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final listing = listings[index];
-                        return ListingCard(
-                          listing: listing,
-                          onTap: () => context.pushNamed(
-                            'listing-details',
-                            pathParameters: {'id': listing.id},
-                          ),
-                        );
-                      },
-                    ),
+            if (listings.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyState(
+                  query: query.trim(),
+                  hasFilters: hasFilters,
+                  onClearSearch: _clearSearch,
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                sliver: SliverList.separated(
+                  itemCount: listings.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final listing = listings[index];
+                    return ListingCard(
+                      listing: listing,
+                      onTap: () => context.pushNamed(
+                        'listing-details',
+                        pathParameters: {'id': listing.id},
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small unit picker shown at the end of the rent field: "UZS" or "Millions".
+class _RentUnitMenu extends StatelessWidget {
+  const _RentUnitMenu({required this.unit, required this.onSelected});
+
+  final _RentUnit unit;
+  final ValueChanged<_RentUnit> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return PopupMenuButton<_RentUnit>(
+      key: const Key('explore_rent_unit'),
+      tooltip: 'Rent unit',
+      initialValue: unit,
+      onSelected: onSelected,
+      itemBuilder: (context) => const [
+        PopupMenuItem(
+          value: _RentUnit.uzs,
+          child: Text('UZS', key: Key('explore_rent_unit_uzs')),
+        ),
+        PopupMenuItem(
+          value: _RentUnit.millions,
+          child: Text('Millions', key: Key('explore_rent_unit_millions')),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, right: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              unit == _RentUnit.uzs ? 'UZS' : 'Millions',
+              key: const Key('explore_rent_unit_label'),
+              style: theme.textTheme.labelLarge,
             ),
+            const Icon(Icons.arrow_drop_down),
           ],
         ),
       ),
@@ -111,10 +323,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.query, required this.onClear});
+  const _EmptyState({
+    required this.query,
+    required this.hasFilters,
+    required this.onClearSearch,
+  });
 
   final String query;
-  final VoidCallback onClear;
+  final bool hasFilters;
+  final VoidCallback onClearSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -131,13 +348,22 @@ class _EmptyState extends StatelessWidget {
             Icon(Icons.search_off, size: 48, color: colors.onSurfaceVariant),
             const SizedBox(height: 16),
             Text(
-              hasQuery ? 'No listings match "$query"' : 'No listings yet',
+              hasFilters
+                  ? (hasQuery
+                        ? 'No listings match "$query" with these filters'
+                        : 'No listings match your filters')
+                  : (hasQuery
+                        ? 'No listings match "$query"'
+                        : 'No listings yet'),
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              hasQuery
+              hasFilters
+                  ? 'Try a higher maximum rent or a different audience, '
+                        'or clear the filters above.'
+                  : hasQuery
                   ? 'Try a district, a street or an amenity like Wi-Fi.'
                   : 'New rooms will appear here.',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -149,7 +375,7 @@ class _EmptyState extends StatelessWidget {
               const SizedBox(height: 16),
               OutlinedButton(
                 key: const Key('explore_empty_clear_button'),
-                onPressed: onClear,
+                onPressed: onClearSearch,
                 child: const Text('Clear search'),
               ),
             ],

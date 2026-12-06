@@ -51,7 +51,7 @@ void main() {
   ) async {
     await _pumpWithBottomInset(tester, const ExploreScreen());
 
-    _expectScrollAreaAboveBottomInset(tester, find.byType(ListView));
+    _expectScrollAreaAboveBottomInset(tester, find.byType(CustomScrollView));
   });
 
   testWidgets('listing details keep their content above the bottom inset', (

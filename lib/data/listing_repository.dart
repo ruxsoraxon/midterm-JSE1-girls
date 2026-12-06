@@ -59,9 +59,7 @@ class ListingRepository {
               listing.monthlyRentUzs > maxMonthlyRentUzs) {
             return false;
           }
-          if (forWhom != null &&
-              forWhom != ListingAudience.studentsWelcome &&
-              listing.forWhom != forWhom) {
+          if (forWhom != null && listing.forWhom != forWhom) {
             return false;
           }
           if (normalizedQuery.isNotEmpty) {
