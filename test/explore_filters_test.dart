@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/data/listing_repository.dart';
-import '../lib/explore/explore_screen.dart';
-import '../lib/models/listing.dart';
+import 'package:real_landlords_for_students/data/listing_repository.dart';
+import 'package:real_landlords_for_students/explore/explore_screen.dart';
+import 'package:real_landlords_for_students/models/listing.dart';
 
 Listing _listing({
   required String id,
