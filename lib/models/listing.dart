@@ -19,6 +19,7 @@ enum ListingAudience {
         return ListingAudience.boys;
       case 'students welcome':
       case 'studentswelcome':
+      case 'students_welcome':
       default:
         return ListingAudience.studentsWelcome;
     }
@@ -39,8 +40,8 @@ class Listing {
   final List<String> photoUrls;
   final bool isAvailable;
   final DateTime createdAt;
-  final double latitude;
-  final double longitude;
+  final double? latitude;
+  final double? longitude;
   final ListingAudience forWhom;
 
   const Listing({
@@ -63,25 +64,35 @@ class Listing {
   });
 
   factory Listing.fromMap(Map<String, dynamic> map) {
+    final rent = map['monthlyRentUzs'] ?? map['monthly_rent_uzs'];
+    final rooms = map['roomCount'] ?? map['room_count'];
+    final createdAt = map['createdAt'] ?? map['created_at'];
+    if (rent is! num || rooms is! num) {
+      throw const FormatException('Listing rent or room count is invalid.');
+    }
     return Listing(
       id: map['id'] as String,
-      landlordId: map['landlordId'] as String,
+      landlordId: (map['landlordId'] ?? map['landlord_id']) as String,
       title: map['title'] as String,
       description: map['description'] as String? ?? '',
       district: map['district'] as String,
       address: map['address'] as String? ?? '',
-      monthlyRentUzs: (map['monthlyRentUzs'] as num).toInt(),
-      roomCount: (map['roomCount'] as num).toInt(),
-      propertyType: map['propertyType'] as String? ?? 'Apartment',
+      monthlyRentUzs: rent.toInt(),
+      roomCount: rooms.toInt(),
+      propertyType:
+          (map['propertyType'] ?? map['property_type']) as String? ??
+          'Apartment',
       amenities: List<String>.from(map['amenities'] as List? ?? const []),
-      photoUrls: List<String>.from(map['photoUrls'] as List? ?? const []),
-      isAvailable: map['isAvailable'] as bool? ?? true,
-      createdAt: map['createdAt'] is DateTime
-          ? map['createdAt'] as DateTime
-          : DateTime.parse(map['createdAt'] as String),
-      latitude: (map['latitude'] as num).toDouble(),
-      longitude: (map['longitude'] as num).toDouble(),
-      forWhom: ListingAudience.fromString(map['forWhom'] as String?),
+      photoUrls: List<String>.from(
+        map['photoUrls'] ?? map['photo_urls'] as List? ?? const [],
+      ),
+      isAvailable: (map['isAvailable'] ?? map['is_available']) as bool? ?? true,
+      createdAt: _dateTime(createdAt),
+      latitude: _doubleOrNull(map['latitude']),
+      longitude: _doubleOrNull(map['longitude']),
+      forWhom: ListingAudience.fromString(
+        (map['forWhom'] ?? map['audience']) as String?,
+      ),
     );
   }
 
@@ -185,4 +196,13 @@ class Listing {
     longitude,
     forWhom,
   );
+
+  static DateTime _dateTime(Object? value) {
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.parse(value);
+    throw const FormatException('Listing createdAt is missing or invalid.');
+  }
+
+  static double? _doubleOrNull(Object? value) =>
+      value == null ? null : (value as num).toDouble();
 }

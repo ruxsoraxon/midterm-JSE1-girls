@@ -13,6 +13,7 @@ Future<void> _pumpExplore(WidgetTester tester) {
 void main() {
   testWidgets('Search shows only the matching listings', (tester) async {
     await _pumpExplore(tester);
+    await tester.pumpAndSettle();
 
     expect(find.text('Private Room in Shared Student Flat'), findsOneWidget);
 
@@ -20,7 +21,7 @@ void main() {
       find.byKey(const Key('explore_search_field')),
       'chilonzor',
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Cozy 1-Room Flat Near Metro & Shops'), findsOneWidget);
     expect(find.text('Private Room in Shared Student Flat'), findsNothing);
@@ -28,12 +29,13 @@ void main() {
 
   testWidgets('Search with no match shows the empty state', (tester) async {
     await _pumpExplore(tester);
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byKey(const Key('explore_search_field')),
       'zzzz',
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('No listings match "zzzz"'), findsOneWidget);
   });

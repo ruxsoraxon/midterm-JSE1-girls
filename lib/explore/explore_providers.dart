@@ -51,14 +51,17 @@ final exploreHasFiltersProvider = Provider<bool>((ref) {
       ref.watch(exploreAudienceProvider) != null;
 });
 
-final exploreListingsProvider = Provider<List<Listing>>((ref) {
-  final repository = ref.watch(listingRepositoryProvider);
+final exploreListingsProvider = Provider<AsyncValue<List<Listing>>>((ref) {
   final query = ref.watch(exploreQueryProvider);
   final maxRent = ref.watch(exploreMaxRentProvider);
   final audience = ref.watch(exploreAudienceProvider);
-  return repository.searchListings(
-    query: query,
-    maxMonthlyRentUzs: maxRent,
-    forWhom: audience,
-  );
+  return ref
+      .watch(loadListingsProvider)
+      .whenData(
+        (listings) => ListingRepository(listings: listings).searchListings(
+          query: query,
+          maxMonthlyRentUzs: maxRent,
+          forWhom: audience,
+        ),
+      );
 });

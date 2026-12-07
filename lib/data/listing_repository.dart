@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/landlord.dart';
 import '../models/listing.dart';
+import 'supabase_listing_repository.dart';
 
 class ListingRepository {
   final List<Landlord> _landlords;
@@ -220,6 +221,21 @@ final listingRepositoryProvider = Provider<ListingRepository>((ref) {
 
 final listingsProvider = Provider<List<Listing>>((ref) {
   return ref.watch(listingRepositoryProvider).getAllListings();
+});
+
+final loadListingsProvider = FutureProvider<List<Listing>>((ref) async {
+  final remote = ref.watch(supabaseListingRepositoryProvider);
+  if (remote != null) return remote.getListings();
+  return ref.watch(listingRepositoryProvider).getAllListings();
+});
+
+final loadListingByIdProvider = FutureProvider.family<Listing?, String>((
+  ref,
+  id,
+) async {
+  final remote = ref.watch(supabaseListingRepositoryProvider);
+  if (remote != null) return remote.getListingById(id);
+  return ref.watch(listingRepositoryProvider).getListingById(id);
 });
 
 final landlordsProvider = Provider<List<Landlord>>((ref) {
