@@ -14,7 +14,16 @@ supabase db reset
 supabase status
 ```
 
-The local Auth email service writes messages to the local Inbucket UI; no
+On Windows without Scoop, you can invoke the CLI without adding a Node
+dependency to this Flutter repository (Node.js 20 or newer):
+
+```powershell
+npx --yes supabase@3.5.0 start
+npx --yes supabase@3.5.0 db reset
+npx --yes supabase@3.5.0 status
+```
+
+The local Auth email service writes messages to the local Mailpit UI; no
 message is sent externally. The checked-in `config.toml` enables email
 confirmation for local flow testing.
 
