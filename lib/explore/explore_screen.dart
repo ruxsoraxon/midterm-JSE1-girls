@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/listing_repository.dart';
 import '../formatters.dart';
 import '../listing_form/rent_parser.dart';
 import '../models/listing.dart';
@@ -243,34 +244,67 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ],
               ),
             ),
-            if (listings.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyState(
-                  query: query.trim(),
-                  hasFilters: hasFilters,
-                  onClearSearch: _clearSearch,
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                sliver: SliverList.separated(
-                  itemCount: listings.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final listing = listings[index];
-                    return ListingCard(
-                      listing: listing,
-                      onTap: () => context.pushNamed(
-                        'listing-details',
-                        pathParameters: {'id': listing.id},
+            ...listings.when(
+              data: (items) => items.isEmpty
+                  ? [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _EmptyState(
+                          query: query.trim(),
+                          hasFilters: hasFilters,
+                          onClearSearch: _clearSearch,
+                        ),
                       ),
-                    );
-                  },
+                    ]
+                  : [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        sliver: SliverList.separated(
+                          itemCount: items.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final listing = items[index];
+                            return ListingCard(
+                              listing: listing,
+                              onTap: () => context.pushNamed(
+                                'listing-details',
+                                pathParameters: {'id': listing.id},
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+              error: (error, stackTrace) => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Could not load listings.'),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () =>
+                                ref.invalidate(loadListingsProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
+              loading: () => [
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ],
+            ),
           ],
         ),
       ),

@@ -80,6 +80,7 @@ Future<void> _pumpExplore(WidgetTester tester) async {
       child: const MaterialApp(home: ExploreScreen()),
     ),
   );
+  await tester.pumpAndSettle();
 }
 
 void _expectVisible(Set<String> titles) {

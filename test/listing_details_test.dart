@@ -10,6 +10,7 @@ void main() {
         child: MaterialApp(home: ListingDetailsScreen(listingId: 'listing_1')),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Room details'), findsOneWidget);
     expect(
@@ -29,6 +30,7 @@ void main() {
         child: MaterialApp(home: ListingDetailsScreen(listingId: 'missing')),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('This listing could not be found.'), findsOneWidget);
   });

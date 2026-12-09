@@ -26,6 +26,7 @@ void main() {
         child: MaterialApp(home: ListingDetailsScreen(listingId: 'listing_1')),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Save listing'), findsOneWidget);
 

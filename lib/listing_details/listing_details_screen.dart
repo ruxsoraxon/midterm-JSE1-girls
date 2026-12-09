@@ -14,22 +14,23 @@ class ListingDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final listing = ref
-        .watch(listingRepositoryProvider)
-        .getListingById(listingId);
-    final isSaved = listing != null
-        ? ref.watch(isListingSavedProvider(listing.id))
-        : false;
+    final listingState = ref.watch(loadListingByIdProvider(listingId));
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Room details'),
         actions: [
-          if (listing != null)
+          if (listingState case AsyncData(value: final listing?))
             IconButton(
               key: const Key('details_save_action'),
-              tooltip: isSaved ? 'Unsave listing' : 'Save listing',
-              icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+              tooltip: ref.watch(isListingSavedProvider(listing.id))
+                  ? 'Unsave listing'
+                  : 'Save listing',
+              icon: Icon(
+                ref.watch(isListingSavedProvider(listing.id))
+                    ? Icons.bookmark
+                    : Icons.bookmark_border,
+              ),
               onPressed: () =>
                   ref.read(savedListingIdsProvider.notifier).toggle(listing.id),
             ),
@@ -37,15 +38,31 @@ class ListingDetailsScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: listing == null
-            ? const _ListingNotFound()
-            : _ListingDetails(
-                listing: listing,
-                isSaved: isSaved,
-                onToggleSaved: () => ref
-                    .read(savedListingIdsProvider.notifier)
-                    .toggle(listing.id),
-              ),
+        child: listingState.when(
+          data: (listing) => listing == null
+              ? const _ListingNotFound()
+              : _ListingDetails(
+                  listing: listing,
+                  isSaved: ref.watch(isListingSavedProvider(listing.id)),
+                  onToggleSaved: () => ref
+                      .read(savedListingIdsProvider.notifier)
+                      .toggle(listing.id),
+                ),
+          error: (error, stackTrace) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Could not load this listing.'),
+                TextButton(
+                  onPressed: () =>
+                      ref.invalidate(loadListingByIdProvider(listingId)),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+        ),
       ),
     );
   }
