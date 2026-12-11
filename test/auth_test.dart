@@ -88,11 +88,7 @@ void main() {
     });
 
     testWidgets('does not ask for a phone number', (tester) async {
-      await _pumpApp(
-        tester,
-        FakeAuthService(),
-        initialLocation: '/sign-up',
-      );
+      await _pumpApp(tester, FakeAuthService(), initialLocation: '/sign-up');
 
       expect(find.textContaining('Phone'), findsNothing);
     });
@@ -115,8 +111,7 @@ void main() {
     });
 
     testWidgets('shows a backend failure message', (tester) async {
-      final service = FakeAuthService()
-        ..failWith = AuthFailureReason.network;
+      final service = FakeAuthService()..failWith = AuthFailureReason.network;
       await _pumpApp(tester, service, initialLocation: '/sign-up');
 
       await _signUp(tester);
@@ -144,11 +139,7 @@ void main() {
 
   group('sign in', () {
     testWidgets('shows required-field errors', (tester) async {
-      await _pumpApp(
-        tester,
-        FakeAuthService(),
-        initialLocation: '/sign-in',
-      );
+      await _pumpApp(tester, FakeAuthService(), initialLocation: '/sign-in');
 
       await _tap(tester, 'auth_submit_button');
 
