@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'auth_messages.dart';
 import 'auth_models.dart';
@@ -74,6 +75,14 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         setState(() => _submitting = false);
       }
     }
+  }
+
+  Future<void> _useDifferentAccount() async {
+    await ref.read(authSessionProvider.notifier).signOut();
+    if (!mounted) {
+      return;
+    }
+    context.goNamed('sign-up');
   }
 
   @override
@@ -163,6 +172,12 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text('Continue'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      key: const Key('role_switch_account_button'),
+                      onPressed: _submitting ? null : _useDifferentAccount,
+                      child: const Text('Not you? Use a different account'),
                     ),
                   ],
                 ),

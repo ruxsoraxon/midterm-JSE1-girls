@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../auth/account_menu_button.dart';
 import '../auth/auth_providers.dart';
 import '../explore/listing_card.dart';
 import '../models/landlord.dart';
@@ -19,7 +20,18 @@ class LandlordProfileScreen extends ConsumerWidget {
     final isOwnAccount = session?.userId == landlordId;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Landlord profile')),
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                key: const Key('landlord_home_button'),
+                tooltip: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => context.goNamed('welcome'),
+              ),
+        title: const Text('Landlord profile'),
+        actions: const [AccountMenuButton()],
+      ),
       body: SafeArea(
         top: false,
         child: profile != null
@@ -84,7 +96,7 @@ class _NewLandlordWelcome extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton.icon(
               key: const Key('new_landlord_post_button'),
-              onPressed: () => context.goNamed('create-listing'),
+              onPressed: () => context.pushNamed('create-listing'),
               icon: const Icon(Icons.add_home_outlined),
               label: const Text('Post a room'),
             ),

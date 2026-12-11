@@ -350,4 +350,94 @@ void main() {
       expect(find.byKey(const Key('welcome_post_room_button')), findsNothing);
     });
   });
+  group('navigation and account menu', () {
+    Future<ProviderContainer> signedIn(
+      FakeAuthService service,
+      String email,
+    ) async {
+      final session = await service.signUp(email: email, password: 'secret123');
+      await service.selectRole(session: session!, role: UserRole.student);
+      final container = ProviderContainer(
+        overrides: [authServiceProvider.overrideWithValue(service)],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(authSessionProvider.notifier)
+          .signIn(email: email, password: 'secret123');
+      return container;
+    }
+
+    Future<void> pumpWith(
+      WidgetTester tester,
+      ProviderContainer container,
+      String initialLocation,
+    ) async {
+      final router = App.createAppRouter(initialLocation: initialLocation);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: App(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Explore opened from Welcome has a back button to Welcome', (
+      tester,
+    ) async {
+      await _pumpApp(tester, FakeAuthService());
+
+      await tester.tap(find.text('Browse rooms'));
+      await tester.pumpAndSettle();
+      expect(find.text('Explore rooms'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Find a room.\nKnow who you rent from.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Explore after sign-in shows Home, which opens Welcome', (
+      tester,
+    ) async {
+      final container = await signedIn(FakeAuthService(), 'a@example.com');
+      await pumpWith(tester, container, '/explore');
+
+      await _tap(tester, 'explore_home_button');
+
+      expect(
+        find.text('Find a room.\nKnow who you rent from.'),
+        findsOneWidget,
+      );
+      expect(find.text('Signed in as a@example.com'), findsOneWidget);
+    });
+
+    testWidgets('the Explore menu signs the person out', (tester) async {
+      final container = await signedIn(FakeAuthService(), 'a@example.com');
+      await pumpWith(tester, container, '/explore');
+
+      await _tap(tester, 'account_menu_button');
+      await _tap(tester, 'menu_sign_out_item');
+
+      expect(container.read(authSessionProvider), isNull);
+
+      await _tap(tester, 'account_menu_button');
+      expect(find.byKey(const Key('menu_sign_in_item')), findsOneWidget);
+    });
+
+    testWidgets('the role screen can switch to a different account', (
+      tester,
+    ) async {
+      await _pumpApp(tester, FakeAuthService(), initialLocation: '/sign-up');
+      await _signUp(tester);
+
+      await _tap(tester, 'role_switch_account_button');
+
+      expect(find.text('Join Real Landlords'), findsOneWidget);
+    });
+  });
 }

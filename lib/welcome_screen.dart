@@ -86,7 +86,7 @@ class WelcomeScreen extends ConsumerWidget {
       return [
         wide(
           FilledButton.icon(
-            onPressed: () => context.goNamed('explore'),
+            onPressed: () => context.pushNamed('explore'),
             icon: const Icon(Icons.search),
             label: const Text('Browse rooms'),
           ),
@@ -124,7 +124,7 @@ class WelcomeScreen extends ConsumerWidget {
         wide(
           FilledButton.icon(
             key: const Key('welcome_post_room_button'),
-            onPressed: () => context.goNamed('create-listing'),
+            onPressed: () => context.pushNamed('create-listing'),
             icon: const Icon(Icons.add_home_outlined),
             label: const Text('Post a room'),
           ),
@@ -133,7 +133,7 @@ class WelcomeScreen extends ConsumerWidget {
         wide(
           OutlinedButton.icon(
             key: const Key('welcome_my_profile_button'),
-            onPressed: () => context.goNamed(
+            onPressed: () => context.pushNamed(
               'landlord-profile',
               pathParameters: {'id': session.userId},
             ),
@@ -149,7 +149,7 @@ class WelcomeScreen extends ConsumerWidget {
     return [
       wide(
         FilledButton.icon(
-          onPressed: () => context.goNamed('explore'),
+          onPressed: () => context.pushNamed('explore'),
           icon: const Icon(Icons.search),
           label: const Text('Browse rooms'),
         ),
@@ -158,7 +158,7 @@ class WelcomeScreen extends ConsumerWidget {
       wide(
         OutlinedButton.icon(
           key: const Key('welcome_requests_button'),
-          onPressed: () => context.goNamed('viewing-requests'),
+          onPressed: () => context.pushNamed('viewing-requests'),
           icon: const Icon(Icons.event_note_outlined),
           label: const Text('My viewing requests'),
         ),
