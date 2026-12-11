@@ -45,4 +45,18 @@ class AuthValidators {
     }
     return null;
   }
+
+  /// Only landlords are asked for a phone. It is unverified contact info and
+  /// is never used to sign in.
+  static String? validatePhone(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Phone number is required for landlords.';
+    }
+    final digits = trimmed.replaceAll(RegExp(r'[\s\-()+]'), '');
+    if (!RegExp(r'^\d{9,12}$').hasMatch(digits)) {
+      return 'Enter a valid phone number, e.g. +998 90 123 45 67.';
+    }
+    return null;
+  }
 }
