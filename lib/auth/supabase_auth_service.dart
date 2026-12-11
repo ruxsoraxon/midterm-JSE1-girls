@@ -48,7 +48,6 @@ class SupabaseAuthService implements AuthService {
       userId: user['id'] as String,
       email: (user['email'] as String?) ?? email.trim(),
       role: UserRole.student,
-      requestedRole: UserRole.student,
       accessToken: token,
     );
   }
@@ -77,7 +76,6 @@ class SupabaseAuthService implements AuthService {
       userId: userId,
       email: (user['email'] as String?) ?? email.trim(),
       role: UserRole.fromName(profile['role'] as String?),
-      requestedRole: UserRole.fromName(profile['requested_role'] as String?),
       accessToken: token,
     );
   }
@@ -92,14 +90,15 @@ class SupabaseAuthService implements AuthService {
     final response = await _send(
       () => _client.patch(
         Uri.parse(
-          '$_baseUrl/rest/v1/profiles?id=eq.${Uri.encodeComponent(session.userId)}',
+          '$_baseUrl/rest/v1/profiles'
+          '?id=eq.${Uri.encodeComponent(session.userId)}',
         ),
         headers: {
           ..._headers(session.accessToken),
           'Prefer': 'return=representation',
         },
         body: jsonEncode({
-          'requested_role': role.name,
+          'role': role.name,
           if (trimmedPhone != null && trimmedPhone.isNotEmpty)
             'phone': trimmedPhone,
         }),
@@ -113,10 +112,8 @@ class SupabaseAuthService implements AuthService {
       // Row-level security hid the row, or the profile does not exist.
       throw const AuthFailure(AuthFailureReason.unknown);
     }
-    final row = rows.first;
     return session.copyWith(
-      role: UserRole.fromName(row['role'] as String?),
-      requestedRole: UserRole.fromName(row['requested_role'] as String?),
+      role: UserRole.fromName(rows.first['role'] as String?),
     );
   }
 
@@ -140,7 +137,7 @@ class SupabaseAuthService implements AuthService {
       () => _client.get(
         Uri.parse(
           '$_baseUrl/rest/v1/profiles'
-          '?select=role,requested_role&id=eq.${Uri.encodeComponent(userId)}',
+          '?select=role&id=eq.${Uri.encodeComponent(userId)}',
         ),
         headers: _headers(accessToken),
       ),

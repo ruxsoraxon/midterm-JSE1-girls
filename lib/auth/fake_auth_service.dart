@@ -14,7 +14,6 @@ class _FakeAccount {
   final String password;
   bool confirmed;
   UserRole role = UserRole.student;
-  UserRole requestedRole = UserRole.student;
   String? phone;
 }
 
@@ -30,12 +29,7 @@ class FakeAuthService implements AuthService {
   final Map<String, _FakeAccount> _accounts = {};
   int _nextId = 1;
 
-  /// Test helper: what an operator does to approve a landlord.
-  void approveLandlord(String email) {
-    _accounts[_key(email)]!.role = UserRole.landlord;
-  }
-
-  /// Test helper: what the profile stored as the phone.
+  /// Test helper: the phone stored on the profile.
   String? phoneFor(String email) => _accounts[_key(email)]?.phone;
 
   String _key(String email) => email.trim().toLowerCase();
@@ -51,7 +45,6 @@ class FakeAuthService implements AuthService {
     userId: account.id,
     email: account.email,
     role: account.role,
-    requestedRole: account.requestedRole,
     accessToken: 'fake-token-${account.id}',
   );
 
@@ -102,7 +95,7 @@ class FakeAuthService implements AuthService {
     if (account == null) {
       throw const AuthFailure(AuthFailureReason.unknown);
     }
-    account.requestedRole = role;
+    account.role = role;
     final trimmedPhone = phone?.trim();
     if (trimmedPhone != null && trimmedPhone.isNotEmpty) {
       account.phone = trimmedPhone;
