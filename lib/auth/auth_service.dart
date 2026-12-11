@@ -18,5 +18,5 @@ abstract class AuthService {
     String? phone,
   });
 
-  Future<void> signOut();
+  Future<void> signOut({required AuthSession session});
 }
