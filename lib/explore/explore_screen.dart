@@ -10,6 +10,7 @@ import '../models/listing.dart';
 import '../saved/saved_providers.dart';
 import 'explore_providers.dart';
 import 'listing_card.dart';
+import '../auth/account_menu_button.dart';
 
 /// How the student types the maximum rent: full UZS or millions of UZS.
 enum _RentUnit { uzs, millions }
@@ -109,6 +110,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                key: const Key('explore_home_button'),
+                tooltip: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => context.goNamed('welcome'),
+              ),
         title: const Text('Explore rooms'),
         actions: [
           TextButton.icon(
@@ -117,12 +126,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             icon: const Icon(Icons.bookmark_border),
             label: Text(savedCount > 0 ? 'Saved ($savedCount)' : 'Saved'),
           ),
-          IconButton(
-            key: const Key('my_requests_button'),
-            tooltip: 'My viewing requests',
-            icon: const Icon(Icons.event_note_outlined),
-            onPressed: () => context.pushNamed('viewing-requests'),
-          ),
+          const AccountMenuButton(),
         ],
       ),
       body: SafeArea(

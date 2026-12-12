@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../auth/account_menu_button.dart';
+import '../auth/auth_providers.dart';
 import '../explore/listing_card.dart';
 import '../models/landlord.dart';
 import 'landlord_profile_providers.dart';
@@ -13,14 +16,29 @@ class LandlordProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(landlordProfileProvider(landlordId));
+    final session = ref.watch(authSessionProvider);
+    final isOwnAccount = session?.userId == landlordId;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Landlord profile')),
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                key: const Key('landlord_home_button'),
+                tooltip: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => context.goNamed('welcome'),
+              ),
+        title: const Text('Landlord profile'),
+        actions: const [AccountMenuButton()],
+      ),
       body: SafeArea(
         top: false,
-        child: profile == null
-            ? const _NotFound()
-            : _ProfileBody(profile: profile),
+        child: profile != null
+            ? _ProfileBody(profile: profile)
+            : isOwnAccount
+            ? const _NewLandlordWelcome()
+            : const _NotFound(),
       ),
     );
   }
@@ -40,6 +58,49 @@ class _NotFound extends StatelessWidget {
           'This landlord could not be found.',
           style: theme.textTheme.bodyLarge,
           textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+class _NewLandlordWelcome extends StatelessWidget {
+  const _NewLandlordWelcome();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final badge = LandlordTrustBadge.fromPostingCount(0);
+
+    return Center(
+      key: const Key('new_landlord_welcome'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.home_work_outlined,
+              size: 48,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text('Welcome, landlord', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              'You have no listings yet. New landlords start as '
+              '"${badge.label}". Post your first room so students can find it.',
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              key: const Key('new_landlord_post_button'),
+              onPressed: () => context.pushNamed('create-listing'),
+              icon: const Icon(Icons.add_home_outlined),
+              label: const Text('Post a room'),
+            ),
+          ],
         ),
       ),
     );
