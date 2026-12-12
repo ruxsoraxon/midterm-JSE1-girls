@@ -6,7 +6,9 @@ browses rooms.
 ## Responsibility
 Shows the sample listings from the listing data source and narrows them with a
 text search, a maximum monthly rent and one audience category. Selecting a
-listing opens its details. Sorting and map results are separate work.
+listing opens its details. "See results" opens the separate search-results
+screen in `lib/search_results/`, which adds sorting and campus distance. Map
+results are separate work.
 
 ## Files
 - `explore_providers.dart`: `exploreQueryProvider` holds the search text,
