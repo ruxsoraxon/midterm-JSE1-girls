@@ -75,7 +75,9 @@ class SortResultsScreen extends ConsumerWidget {
                 Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
-                    child: CircularProgressIndicator(key: Key('campus_loading')),
+                    child: CircularProgressIndicator(
+                      key: Key('campus_loading'),
+                    ),
                   ),
                 ),
               ],

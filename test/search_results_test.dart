@@ -129,9 +129,8 @@ GoRouter _testRouter({String initialLocation = '/explore/results'}) {
       GoRoute(
         path: '/listings/:id',
         name: 'listing-details',
-        builder: (context, state) => Scaffold(
-          body: Text('Details for ${state.pathParameters['id']}'),
-        ),
+        builder: (context, state) =>
+            Scaffold(body: Text('Details for ${state.pathParameters['id']}')),
       ),
     ],
   );
@@ -399,7 +398,9 @@ void main() {
 
       expect(find.text('Distance from Campus A University'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.byKey(const Key('listing_distance_near'))).data,
+        tester
+            .widget<Text>(find.byKey(const Key('listing_distance_near')))
+            .data,
         '≈ 440 m',
       );
       expect(
@@ -481,7 +482,9 @@ void main() {
         '≈ 8.9 km',
       );
       expect(
-        tester.widget<Text>(find.byKey(const Key('listing_distance_near'))).data,
+        tester
+            .widget<Text>(find.byKey(const Key('listing_distance_near')))
+            .data,
         '≈ 11.1 km',
       );
       expect(container.read(selectedCampusProvider)?.id, 'campus_b');
@@ -658,9 +661,7 @@ void main() {
   });
 
   group('listings without coordinates', () {
-    testWidgets('stay in ordinary search and show no distance', (
-      tester,
-    ) async {
+    testWidgets('stay in ordinary search and show no distance', (tester) async {
       await _pump(
         tester,
         setUp: (container) {

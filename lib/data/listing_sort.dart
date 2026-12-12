@@ -40,9 +40,7 @@ double straightLineDistanceKm({
   final deltaLon = _radians(toLongitude - fromLongitude);
   final a =
       math.pow(math.sin(deltaLat / 2), 2) +
-      math.cos(fromLat) *
-          math.cos(toLat) *
-          math.pow(math.sin(deltaLon / 2), 2);
+      math.cos(fromLat) * math.cos(toLat) * math.pow(math.sin(deltaLon / 2), 2);
   return 2 * _earthRadiusKm * math.asin(math.sqrt(a.toDouble()));
 }
 

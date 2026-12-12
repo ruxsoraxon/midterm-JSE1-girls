@@ -209,19 +209,22 @@ void main() {
       expect(results[1].distanceKm, closeTo(8.91, 0.05));
     });
 
-    test('several unlocated listings keep newest-first order after located', () {
-      final unlocatedOlder = _listing(
-        'none_old',
-        rent: 1,
-        createdAt: DateTime(2026, 8, 1),
-      );
-      final results = sortListings(
-        [unlocatedOlder, _unlocated, _near],
-        sort: ListingSort.nearest,
-        campus: _campusA,
-      );
-      expect(_ids(results), ['near', 'none', 'none_old']);
-    });
+    test(
+      'several unlocated listings keep newest-first order after located',
+      () {
+        final unlocatedOlder = _listing(
+          'none_old',
+          rent: 1,
+          createdAt: DateTime(2026, 8, 1),
+        );
+        final results = sortListings(
+          [unlocatedOlder, _unlocated, _near],
+          sort: ListingSort.nearest,
+          campus: _campusA,
+        );
+        expect(_ids(results), ['near', 'none', 'none_old']);
+      },
+    );
 
     test('distances are attached for any sort when a campus is given', () {
       final results = sortListings(
