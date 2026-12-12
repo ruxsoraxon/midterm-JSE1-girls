@@ -7,6 +7,7 @@ import 'auth_models.dart';
 import 'auth_navigation.dart';
 import 'auth_providers.dart';
 import 'auth_validators.dart';
+import 'password_form_field.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -99,13 +100,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       validator: AuthValidators.validateEmail,
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
+                    PasswordFormField(
                       key: const Key('auth_password_field'),
                       controller: _passwordController,
-                      obscureText: true,
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(labelText: 'Password'),
+                      labelText: 'Password',
                       validator: AuthValidators.validateSignInPassword,
+                      visibilityToggleKey: const Key(
+                        'auth_password_visibility_toggle',
+                      ),
+                      textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     if (_errorMessage != null) ...[

@@ -119,6 +119,21 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
 
+    if (!session.roleSelected) {
+      return [
+        wide(
+          FilledButton.icon(
+            key: const Key('welcome_choose_role_button'),
+            onPressed: () => context.pushNamed('role-selection'),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: const Text('Choose your role'),
+          ),
+        ),
+        gap,
+        signOut,
+      ];
+    }
+
     if (session.role == UserRole.landlord) {
       return [
         wide(

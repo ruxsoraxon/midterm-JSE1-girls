@@ -15,6 +15,7 @@ on the role screen, as unverified contact info.
 - `auth_messages.dart`: user-facing text for each failure reason.
 - `auth_navigation.dart`: where a signed-in account goes next.
 - `sign_in_screen.dart`, `sign_up_screen.dart`, `role_selection_screen.dart`.
+- `session_store.dart`, `shared_preferences_session_store.dart`, `password_form_field.dart`.
 
 ## Main flow
 1. Sign up with email and password. If Supabase requires email confirmation,
@@ -23,7 +24,7 @@ on the role screen, as unverified contact info.
    is saved on the profile.
 3. Students go to Explore. Landlords go to their own landlord profile, using
    the authenticated account ID.
-4. Welcome shows student or landlord entry points from the signed-in role.
+4. Sign-in sends anyone who never finished the role step back to it (for example after confirming their email later).
 
 ## Testing
 Tests override `authServiceProvider` with `FakeAuthService`, so no live

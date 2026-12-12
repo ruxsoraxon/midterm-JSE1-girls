@@ -6,6 +6,8 @@ import 'auth_messages.dart';
 import 'auth_models.dart';
 import 'auth_providers.dart';
 import 'auth_validators.dart';
+import 'auth_navigation.dart';
+import 'password_form_field.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -55,7 +57,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       if (session == null) {
         setState(() => _confirmationEmail = email);
       } else {
-        context.goNamed('role-selection');
+        goToEntryFor(context, session);
       }
     } on AuthFailure catch (failure) {
       if (!mounted) {
@@ -112,31 +114,31 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                             validator: AuthValidators.validateEmail,
                           ),
                           const SizedBox(height: 16),
-                          TextFormField(
+                          PasswordFormField(
                             key: const Key('auth_password_field'),
                             controller: _passwordController,
-                            obscureText: true,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Password',
-                              helperText: 'At least 8 characters',
-                            ),
+                            labelText: 'Password',
+                            helperText: 'At least 8 characters',
                             validator: AuthValidators.validateNewPassword,
+                            visibilityToggleKey: const Key(
+                              'auth_password_visibility_toggle',
+                            ),
+                            textInputAction: TextInputAction.next,
                           ),
                           const SizedBox(height: 16),
-                          TextFormField(
+                          PasswordFormField(
                             key: const Key('auth_confirm_password_field'),
                             controller: _confirmController,
-                            obscureText: true,
-                            textInputAction: TextInputAction.done,
-                            decoration: const InputDecoration(
-                              labelText: 'Confirm password',
-                            ),
+                            labelText: 'Confirm password',
                             validator: (value) =>
                                 AuthValidators.validateConfirmPassword(
                                   value,
                                   _passwordController.text,
                                 ),
+                            visibilityToggleKey: const Key(
+                              'auth_confirm_visibility_toggle',
+                            ),
+                            textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => _submit(),
                           ),
                           if (_errorMessage != null) ...[

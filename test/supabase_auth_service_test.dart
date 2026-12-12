@@ -12,6 +12,14 @@ const _config = SupabaseConfig(
   publishableKey: 'sb_publishable_test',
 );
 
+const _session = AuthSession(
+  userId: 'user-1',
+  email: 'ali@example.com',
+  role: UserRole.student,
+  roleSelected: false,
+  accessToken: 'token-1',
+);
+
 http.Response _json(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
   status,
@@ -25,28 +33,41 @@ Matcher _failure(AuthFailureReason reason) => throwsA(
 SupabaseAuthService _service(MockClient client) =>
     SupabaseAuthService(config: _config, client: client);
 
+/// Answers the token request, then the profile request.
+MockClient _tokenClient({
+  required Map<String, dynamic> profile,
+  void Function(http.Request request)? onTokenRequest,
+}) {
+  return MockClient((request) async {
+    if (request.url.path == '/auth/v1/token') {
+      onTokenRequest?.call(request);
+      return _json({
+        'access_token': 'token-1',
+        'refresh_token': 'refresh-1',
+        'user': {'id': 'user-1', 'email': 'ali@example.com'},
+      });
+    }
+    expect(request.url.path, '/rest/v1/profiles');
+    expect(request.url.queryParameters['id'], 'eq.user-1');
+    expect(request.url.queryParameters['select'], 'role,role_selected');
+    expect(request.headers['Authorization'], 'Bearer token-1');
+    return _json([profile]);
+  });
+}
+
 void main() {
-  test('signIn posts email and password, then reads the role', () async {
-    final client = MockClient((request) async {
-      if (request.url.path == '/auth/v1/token') {
+  test('signIn posts email and password, then reads the profile', () async {
+    final client = _tokenClient(
+      profile: {'role': 'landlord', 'role_selected': true},
+      onTokenRequest: (request) {
         expect(request.url.queryParameters['grant_type'], 'password');
         expect(request.headers['apikey'], _config.publishableKey);
         expect(jsonDecode(request.body), {
           'email': 'ali@example.com',
           'password': 'secret123',
         });
-        return _json({
-          'access_token': 'token-1',
-          'user': {'id': 'user-1', 'email': 'ali@example.com'},
-        });
-      }
-      expect(request.url.path, '/rest/v1/profiles');
-      expect(request.url.queryParameters['id'], 'eq.user-1');
-      expect(request.headers['Authorization'], 'Bearer token-1');
-      return _json([
-        {'role': 'landlord'},
-      ]);
-    });
+      },
+    );
 
     final session = await _service(client)
         .signIn(email: ' ali@example.com ', password: 'secret123');
@@ -54,7 +75,20 @@ void main() {
     expect(session.userId, 'user-1');
     expect(session.email, 'ali@example.com');
     expect(session.role, UserRole.landlord);
+    expect(session.roleSelected, isTrue);
     expect(session.accessToken, 'token-1');
+    expect(session.refreshToken, 'refresh-1');
+  });
+
+  test('signIn reports a role step that was never finished', () async {
+    final client = _tokenClient(
+      profile: {'role': 'student', 'role_selected': false},
+    );
+
+    final session = await _service(client)
+        .signIn(email: 'ali@example.com', password: 'secret123');
+
+    expect(session.roleSelected, isFalse);
   });
 
   test('signIn maps invalid credentials', () async {
@@ -93,6 +127,7 @@ void main() {
       });
       return _json({
         'access_token': 'token-2',
+        'refresh_token': 'refresh-2',
         'user': {'id': 'user-2', 'email': 'new@example.com'},
       });
     });
@@ -103,6 +138,8 @@ void main() {
     expect(session, isNotNull);
     expect(session!.userId, 'user-2');
     expect(session.role, UserRole.student);
+    expect(session.roleSelected, isFalse);
+    expect(session.refreshToken, 'refresh-2');
   });
 
   test('signUp returns null when the email must be confirmed', () async {
@@ -136,33 +173,73 @@ void main() {
     );
   });
 
-  test('selectRole sends only the role and the phone', () async {
+  test('restoreSession trades the refresh token for a new session', () async {
+    final client = _tokenClient(
+      profile: {'role': 'student', 'role_selected': true},
+      onTokenRequest: (request) {
+        expect(request.url.queryParameters['grant_type'], 'refresh_token');
+        expect(jsonDecode(request.body), {'refresh_token': 'refresh-old'});
+      },
+    );
+
+    final session = await _service(client).restoreSession('refresh-old');
+
+    expect(session, isNotNull);
+    expect(session!.userId, 'user-1');
+    expect(session.roleSelected, isTrue);
+    expect(session.refreshToken, 'refresh-1');
+  });
+
+  test(
+    'restoreSession returns null for a token that is no longer valid',
+    () async {
+      final client = MockClient(
+        (request) async => _json({
+          'error_code': 'refresh_token_not_found',
+          'msg': 'Gone',
+        }, 400),
+      );
+
+      expect(await _service(client).restoreSession('stale'), isNull);
+    },
+  );
+
+  test('restoreSession reports an unreachable server', () async {
+    final client = MockClient((request) async => http.Response('', 503));
+
+    await expectLater(
+      _service(client).restoreSession('refresh-old'),
+      _failure(AuthFailureReason.network),
+    );
+  });
+
+  test('selectRole sends the role, the done flag and the phone', () async {
     late Map<String, dynamic> sentBody;
     final client = MockClient((request) async {
       expect(request.method, 'PATCH');
       expect(request.url.path, '/rest/v1/profiles');
       expect(request.url.queryParameters['id'], 'eq.user-1');
+      expect(request.url.queryParameters['select'], 'role,role_selected');
       expect(request.headers['Authorization'], 'Bearer token-1');
       sentBody = jsonDecode(request.body) as Map<String, dynamic>;
       return _json([
-        {'role': 'landlord'},
+        {'role': 'landlord', 'role_selected': true},
       ]);
     });
-    const session = AuthSession(
-      userId: 'user-1',
-      email: 'ali@example.com',
-      role: UserRole.student,
-      accessToken: 'token-1',
-    );
 
     final updated = await _service(client).selectRole(
-      session: session,
+      session: _session,
       role: UserRole.landlord,
-      phone: ' +998 90 123 45 67 ',
+      phone: ' +998901234567 ',
     );
 
-    expect(sentBody, {'role': 'landlord', 'phone': '+998 90 123 45 67'});
+    expect(sentBody, {
+      'role': 'landlord',
+      'role_selected': true,
+      'phone': '+998901234567',
+    });
     expect(updated.role, UserRole.landlord);
+    expect(updated.roleSelected, isTrue);
   });
 
   test('selectRole for a student sends no phone', () async {
@@ -170,19 +247,14 @@ void main() {
     final client = MockClient((request) async {
       sentBody = jsonDecode(request.body) as Map<String, dynamic>;
       return _json([
-        {'role': 'student'},
+        {'role': 'student', 'role_selected': true},
       ]);
     });
-    const session = AuthSession(
-      userId: 'user-1',
-      email: 'a@example.com',
-      role: UserRole.student,
-      accessToken: 'token-1',
-    );
 
-    await _service(client).selectRole(session: session, role: UserRole.student);
+    await _service(client)
+        .selectRole(session: _session, role: UserRole.student);
 
-    expect(sentBody, {'role': 'student'});
+    expect(sentBody, {'role': 'student', 'role_selected': true});
   });
 
   test('server errors and offline map to a network failure', () async {

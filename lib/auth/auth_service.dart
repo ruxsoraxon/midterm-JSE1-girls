@@ -9,8 +9,14 @@ abstract class AuthService {
 
   Future<AuthSession> signIn({required String email, required String password});
 
-  /// Saves the chosen role on the signed-in profile. A phone is required for
-  /// landlords and is stored as unverified contact info.
+  /// Exchanges a saved refresh token for a fresh session. Returns null when
+  /// the token is no longer valid; throws [AuthFailure] when the server cannot
+  /// be reached.
+  Future<AuthSession?> restoreSession(String refreshToken);
+
+  /// Saves the chosen role on the signed-in profile and marks the role step as
+  /// done. A phone is required for landlords and is stored as unverified
+  /// contact info.
   Future<AuthSession> selectRole({
     required AuthSession session,
     required UserRole role,

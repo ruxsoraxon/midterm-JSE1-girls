@@ -13,19 +13,31 @@ class AuthSession {
     required this.userId,
     required this.email,
     required this.role,
+    required this.roleSelected,
     required this.accessToken,
+    this.refreshToken,
   });
 
   final String userId;
   final String email;
   final UserRole role;
+
+  /// False until the person has finished the role screen. Someone who
+  /// confirms their email later signs in with this still false.
+  final bool roleSelected;
+
   final String accessToken;
 
-  AuthSession copyWith({UserRole? role}) => AuthSession(
+  /// Used to restore the session after the app restarts.
+  final String? refreshToken;
+
+  AuthSession copyWith({UserRole? role, bool? roleSelected}) => AuthSession(
     userId: userId,
     email: email,
     role: role ?? this.role,
+    roleSelected: roleSelected ?? this.roleSelected,
     accessToken: accessToken,
+    refreshToken: refreshToken,
   );
 }
 

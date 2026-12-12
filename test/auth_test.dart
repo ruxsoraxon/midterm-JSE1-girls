@@ -287,6 +287,7 @@ void main() {
         email: 'aziza@example.com',
         password: 'secret123',
       );
+      await service.selectRole(session: session!, role: UserRole.student);
       final container = ProviderContainer(
         overrides: [authServiceProvider.overrideWithValue(service)],
       );
@@ -294,7 +295,6 @@ void main() {
       await container
           .read(authSessionProvider.notifier)
           .signIn(email: 'aziza@example.com', password: 'secret123');
-      expect(session, isNotNull);
 
       final router = App.createAppRouter();
       addTearDown(router.dispose);
@@ -353,10 +353,13 @@ void main() {
   group('navigation and account menu', () {
     Future<ProviderContainer> signedIn(
       FakeAuthService service,
-      String email,
-    ) async {
+      String email, {
+      bool chooseRole = true,
+    }) async {
       final session = await service.signUp(email: email, password: 'secret123');
-      await service.selectRole(session: session!, role: UserRole.student);
+      if (chooseRole) {
+        await service.selectRole(session: session!, role: UserRole.student);
+      }
       final container = ProviderContainer(
         overrides: [authServiceProvider.overrideWithValue(service)],
       );
@@ -438,6 +441,85 @@ void main() {
       await _tap(tester, 'role_switch_account_button');
 
       expect(find.text('Join Real Landlords'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Welcome asks a signed-in person without a role to choose one',
+      (tester) async {
+        final container = await signedIn(
+          FakeAuthService(),
+          'a@example.com',
+          chooseRole: false,
+        );
+        await pumpWith(tester, container, '/');
+
+        expect(
+          find.byKey(const Key('welcome_choose_role_button')),
+          findsOneWidget,
+        );
+        expect(find.text('Post a room'), findsNothing);
+      },
+    );
+  });
+
+  testWidgets(
+    'after confirming their email, a new landlord finishes the role step',
+    (tester) async {
+      final service = FakeAuthService(requireEmailConfirmation: true);
+      await _pumpApp(tester, service, initialLocation: '/sign-up');
+
+      await _signUp(tester);
+      expect(find.byKey(const Key('sign_up_check_email')), findsOneWidget);
+
+      service.confirmEmail('aziza@example.com');
+      await _tap(tester, 'auth_go_to_sign_in_button');
+      await _enter(tester, 'auth_email_field', 'aziza@example.com');
+      await _enter(tester, 'auth_password_field', 'secret123');
+      await _tap(tester, 'auth_submit_button');
+
+      expect(find.text('Choose your role'), findsOneWidget);
+
+      await _tap(tester, 'role_landlord_card');
+      await _enter(tester, 'role_phone_field', '90 123 45 67');
+      await _tap(tester, 'role_continue_button');
+
+      expect(find.byKey(const Key('new_landlord_welcome')), findsOneWidget);
+    },
+  );
+
+  group('password visibility', () {
+    bool obscured(WidgetTester tester, String fieldKey) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(Key(fieldKey)),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .obscureText;
+
+    testWidgets('the sign-in password can be shown and hidden', (tester) async {
+      await _pumpApp(tester, FakeAuthService(), initialLocation: '/sign-in');
+      expect(obscured(tester, 'auth_password_field'), isTrue);
+
+      await _tap(tester, 'auth_password_visibility_toggle');
+      expect(obscured(tester, 'auth_password_field'), isFalse);
+
+      await _tap(tester, 'auth_password_visibility_toggle');
+      expect(obscured(tester, 'auth_password_field'), isTrue);
+    });
+
+    testWidgets('sign-up password and confirmation toggle separately', (
+      tester,
+    ) async {
+      await _pumpApp(tester, FakeAuthService(), initialLocation: '/sign-up');
+
+      await _tap(tester, 'auth_confirm_visibility_toggle');
+
+      expect(obscured(tester, 'auth_confirm_password_field'), isFalse);
+      expect(obscured(tester, 'auth_password_field'), isTrue);
+
+      await _tap(tester, 'auth_password_visibility_toggle');
+      expect(obscured(tester, 'auth_password_field'), isFalse);
     });
   });
 }

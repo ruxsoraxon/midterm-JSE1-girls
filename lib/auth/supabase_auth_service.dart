@@ -48,7 +48,9 @@ class SupabaseAuthService implements AuthService {
       userId: user['id'] as String,
       email: (user['email'] as String?) ?? email.trim(),
       role: UserRole.student,
+      roleSelected: false,
       accessToken: token,
+      refreshToken: body['refresh_token'] as String?,
     );
   }
 
@@ -64,19 +66,28 @@ class SupabaseAuthService implements AuthService {
         body: jsonEncode({'email': email.trim(), 'password': password}),
       ),
     );
-    final body = _decodeOrThrow(response);
-    final token = body['access_token'];
-    final user = _userFrom(body);
-    if (token is! String || user['id'] is! String) {
-      throw const AuthFailure(AuthFailureReason.unknown);
+    return _sessionFromTokenResponse(
+      _decodeOrThrow(response),
+      fallbackEmail: email.trim(),
+    );
+  }
+
+  @override
+  Future<AuthSession?> restoreSession(String refreshToken) async {
+    final response = await _send(
+      () => _client.post(
+        Uri.parse('$_baseUrl/auth/v1/token?grant_type=refresh_token'),
+        headers: _headers(),
+        body: jsonEncode({'refresh_token': refreshToken}),
+      ),
+    );
+    if (response.statusCode >= 400 && response.statusCode < 500) {
+      // The saved token was revoked, used up, or expired.
+      return null;
     }
-    final userId = user['id'] as String;
-    final profile = await _loadProfile(userId, token);
-    return AuthSession(
-      userId: userId,
-      email: (user['email'] as String?) ?? email.trim(),
-      role: UserRole.fromName(profile['role'] as String?),
-      accessToken: token,
+    return _sessionFromTokenResponse(
+      _decodeOrThrow(response),
+      fallbackEmail: '',
     );
   }
 
@@ -91,7 +102,8 @@ class SupabaseAuthService implements AuthService {
       () => _client.patch(
         Uri.parse(
           '$_baseUrl/rest/v1/profiles'
-          '?id=eq.${Uri.encodeComponent(session.userId)}',
+          '?id=eq.${Uri.encodeComponent(session.userId)}'
+          '&select=role,role_selected',
         ),
         headers: {
           ..._headers(session.accessToken),
@@ -99,6 +111,7 @@ class SupabaseAuthService implements AuthService {
         },
         body: jsonEncode({
           'role': role.name,
+          'role_selected': true,
           if (trimmedPhone != null && trimmedPhone.isNotEmpty)
             'phone': trimmedPhone,
         }),
@@ -112,8 +125,10 @@ class SupabaseAuthService implements AuthService {
       // Row-level security hid the row, or the profile does not exist.
       throw const AuthFailure(AuthFailureReason.unknown);
     }
+    final row = rows.first;
     return session.copyWith(
-      role: UserRole.fromName(rows.first['role'] as String?),
+      role: UserRole.fromName(row['role'] as String?),
+      roleSelected: row['role_selected'] == true,
     );
   }
 
@@ -129,6 +144,27 @@ class SupabaseAuthService implements AuthService {
     }
   }
 
+  Future<AuthSession> _sessionFromTokenResponse(
+    Map<String, dynamic> body, {
+    required String fallbackEmail,
+  }) async {
+    final token = body['access_token'];
+    final user = _userFrom(body);
+    if (token is! String || user['id'] is! String) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    final userId = user['id'] as String;
+    final profile = await _loadProfile(userId, token);
+    return AuthSession(
+      userId: userId,
+      email: (user['email'] as String?) ?? fallbackEmail,
+      role: UserRole.fromName(profile['role'] as String?),
+      roleSelected: profile['role_selected'] == true,
+      accessToken: token,
+      refreshToken: body['refresh_token'] as String?,
+    );
+  }
+
   Future<Map<String, dynamic>> _loadProfile(
     String userId,
     String accessToken,
@@ -137,7 +173,7 @@ class SupabaseAuthService implements AuthService {
       () => _client.get(
         Uri.parse(
           '$_baseUrl/rest/v1/profiles'
-          '?select=role&id=eq.${Uri.encodeComponent(userId)}',
+          '?select=role,role_selected&id=eq.${Uri.encodeComponent(userId)}',
         ),
         headers: _headers(accessToken),
       ),

@@ -14,6 +14,7 @@ class _FakeAccount {
   final String password;
   bool confirmed;
   UserRole role = UserRole.student;
+  bool roleSelected = false;
   String? phone;
 }
 
@@ -23,16 +24,24 @@ class FakeAuthService implements AuthService {
 
   final bool requireEmailConfirmation;
 
-  /// While set, signUp, signIn and selectRole throw this failure.
+  /// While set, signUp, signIn, restoreSession and selectRole throw this
+  /// failure.
   AuthFailureReason? failWith;
 
   final Map<String, _FakeAccount> _accounts = {};
   int _nextId = 1;
 
+  /// Test helper: what opening the confirmation link in the email does.
+  void confirmEmail(String email) {
+    _accounts[_key(email)]!.confirmed = true;
+  }
+
   /// Test helper: the phone stored on the profile.
   String? phoneFor(String email) => _accounts[_key(email)]?.phone;
 
   String _key(String email) => email.trim().toLowerCase();
+
+  String _refreshTokenFor(_FakeAccount account) => 'fake-refresh-${account.id}';
 
   void _throwIfFailing() {
     final reason = failWith;
@@ -45,7 +54,9 @@ class FakeAuthService implements AuthService {
     userId: account.id,
     email: account.email,
     role: account.role,
+    roleSelected: account.roleSelected,
     accessToken: 'fake-token-${account.id}',
+    refreshToken: _refreshTokenFor(account),
   );
 
   @override
@@ -85,6 +96,17 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<AuthSession?> restoreSession(String refreshToken) async {
+    _throwIfFailing();
+    for (final account in _accounts.values) {
+      if (account.confirmed && _refreshTokenFor(account) == refreshToken) {
+        return _sessionFor(account);
+      }
+    }
+    return null;
+  }
+
+  @override
   Future<AuthSession> selectRole({
     required AuthSession session,
     required UserRole role,
@@ -96,6 +118,7 @@ class FakeAuthService implements AuthService {
       throw const AuthFailure(AuthFailureReason.unknown);
     }
     account.role = role;
+    account.roleSelected = true;
     final trimmedPhone = phone?.trim();
     if (trimmedPhone != null && trimmedPhone.isNotEmpty) {
       account.phone = trimmedPhone;

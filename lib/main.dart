@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'auth/auth_providers.dart';
+import 'auth/shared_preferences_session_store.dart';
 import 'data/supabase_listing_repository.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   const dataMode = String.fromEnvironment(
     'APP_DATA_MODE',
     defaultValue: 'sample',
@@ -15,10 +19,19 @@ void main() {
   final supabaseConfig = dataMode == 'supabase'
       ? SupabaseConfig.fromEnvironment()
       : null;
-  runApp(
-    ProviderScope(
-      overrides: [supabaseConfigProvider.overrideWithValue(supabaseConfig)],
-      child: const App(),
-    ),
+  final preferences = await SharedPreferences.getInstance();
+
+  final container = ProviderContainer(
+    overrides: [
+      supabaseConfigProvider.overrideWithValue(supabaseConfig),
+      sessionStoreProvider.overrideWithValue(
+        SharedPreferencesSessionStore(preferences),
+      ),
+    ],
   );
+  // Sign the person back in before the first screen is drawn, so Welcome never
+  // flashes the signed-out buttons.
+  await container.read(authSessionProvider.notifier).restore();
+
+  runApp(UncontrolledProviderScope(container: container, child: const App()));
 }
