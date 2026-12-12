@@ -4,8 +4,9 @@ Repository and backend-access code shared by app features.
 
 - `listing_repository.dart` contains the in-memory sample repository used by
   widget tests and the explicitly selected sample-data mode.
-- `listing_sort.dart` contains the result sorting (newest, rent, nearest) and
-  the straight-line distance to a campus. It is plain Dart with no widgets.
+- `listing_sort.dart` contains the result sorting (newest, rent low to high,
+  rent high to low, nearest), the alphabetical campus order and the
+  straight-line distance to a campus. It is plain Dart with no widgets.
   Campuses come from `ListingRepository.getActiveCampuses()` in sample mode
   (`sampleCampuses`) or the Supabase campus table, through
   `loadCampusesProvider`.

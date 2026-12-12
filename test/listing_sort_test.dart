@@ -157,6 +157,24 @@ void main() {
       expect(_ids(results), ['none', 'mid', 'near', 'far']);
     });
 
+    test('rent high to low sorts from the most expensive to the cheapest', () {
+      final results = sortListings(_all, sort: ListingSort.rentHighToLow);
+      expect(_ids(results), ['far', 'near', 'mid', 'none']);
+    });
+
+    test('rent high to low breaks ties by the newest listing', () {
+      final older = _listing(
+        'older',
+        rent: 2000000,
+        createdAt: DateTime(2026, 9, 1),
+      );
+      final results = sortListings([
+        older,
+        _mid,
+      ], sort: ListingSort.rentHighToLow);
+      expect(_ids(results), ['mid', 'older']);
+    });
+
     test('rent ties are broken by the newest listing', () {
       final older = _listing(
         'older',
@@ -226,6 +244,42 @@ void main() {
       final input = List<Listing>.of(_all);
       sortListings(input, sort: ListingSort.rentLowToHigh);
       expect(input, _all);
+    });
+  });
+
+  group('sortCampusesByName', () {
+    UniversityCampus campus(String id, String university, [String? name]) =>
+        UniversityCampus(
+          id: id,
+          universityId: 'u_$id',
+          universityName: university,
+          name: name ?? university,
+          address: 'Tashkent',
+          latitude: 41.3,
+          longitude: 69.2,
+        );
+
+    test('orders by university name, ignoring case', () {
+      final sorted = sortCampusesByName([
+        campus('1', 'tashkent State University of Law'),
+        campus('2', 'Central Asian University'),
+        campus('3', 'New Uzbekistan University'),
+      ]);
+      expect([for (final c in sorted) c.id], ['2', '3', '1']);
+    });
+
+    test('orders campuses of one university by campus name', () {
+      final sorted = sortCampusesByName([
+        campus('1', 'Same University', 'North campus'),
+        campus('2', 'Same University', 'East campus'),
+      ]);
+      expect([for (final c in sorted) c.id], ['2', '1']);
+    });
+
+    test('does not change the list it was given', () {
+      final input = [campus('1', 'B University'), campus('2', 'A University')];
+      sortCampusesByName(input);
+      expect([for (final c in input) c.id], ['1', '2']);
     });
   });
 

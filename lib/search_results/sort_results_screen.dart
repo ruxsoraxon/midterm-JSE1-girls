@@ -20,7 +20,11 @@ class SortResultsScreen extends ConsumerWidget {
     final campus = ref.watch(selectedCampusProvider);
     final campuses = ref.watch(loadCampusesProvider);
 
-    void clearCampus() {
+    void selectCampus(UniversityCampus? value) {
+      if (value != null) {
+        ref.read(selectedCampusProvider.notifier).select(value);
+        return;
+      }
       ref.read(selectedCampusProvider.notifier).clear();
       if (ref.read(searchSortProvider) == ListingSort.nearest) {
         ref.read(searchSortProvider.notifier).select(ListingSort.newest);
@@ -58,25 +62,14 @@ class SortResultsScreen extends ConsumerWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 4),
-            _OptionTile(
-              key: const Key('campus_option_none'),
-              title: 'No campus',
-              subtitle: 'Do not show distances',
-              selected: campus == null,
-              onTap: clearCampus,
-            ),
+            const SizedBox(height: 12),
             ...campuses.when(
               data: (items) => [
-                for (final item in items)
-                  _OptionTile(
-                    key: Key('campus_option_${item.id}'),
-                    title: item.universityName,
-                    subtitle: _campusSubtitle(item),
-                    selected: campus?.id == item.id,
-                    onTap: () =>
-                        ref.read(selectedCampusProvider.notifier).select(item),
-                  ),
+                _CampusMenu(
+                  campuses: items,
+                  selected: campus,
+                  onSelected: selectCampus,
+                ),
               ],
               loading: () => const [
                 Padding(
@@ -103,10 +96,87 @@ class SortResultsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// The campus name is only worth showing when it adds to the university name.
-  static String? _campusSubtitle(UniversityCampus campus) =>
-      campus.name == campus.universityName ? null : campus.name;
+/// Value of the "No campus" entry in the campus menu.
+const String _noCampusId = '';
+
+/// One dropdown for the campuses, so a long list of universities stays one
+/// field. The list scrolls, and typing filters it. The field is empty while no
+/// campus is selected, so the student can start typing at once; "No campus" is
+/// always offered in the list to clear the choice.
+class _CampusMenu extends StatefulWidget {
+  const _CampusMenu({
+    required this.campuses,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<UniversityCampus> campuses;
+  final UniversityCampus? selected;
+
+  /// Called with the chosen campus, or null for "No campus".
+  final ValueChanged<UniversityCampus?> onSelected;
+
+  @override
+  State<_CampusMenu> createState() => _CampusMenuState();
+}
+
+class _CampusMenuState extends State<_CampusMenu> {
+  late final TextEditingController _text = TextEditingController(
+    text: widget.selected == null ? '' : _label(widget.selected!),
+  );
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  /// The university name, plus the campus name when it adds something.
+  static String _label(UniversityCampus campus) =>
+      campus.name == campus.universityName
+      ? campus.universityName
+      : '${campus.universityName} · ${campus.name}';
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownMenu<String>(
+      key: const Key('campus_menu'),
+      controller: _text,
+      initialSelection: widget.selected?.id,
+      expandedInsets: EdgeInsets.zero,
+      menuHeight: 280,
+      requestFocusOnTap: true,
+      enableFilter: true,
+      label: const Text('Campus'),
+      hintText: 'No campus',
+      filterCallback: (entries, text) {
+        final query = text.trim().toLowerCase();
+        return [
+          for (final entry in entries)
+            if (entry.value == _noCampusId ||
+                entry.label.toLowerCase().contains(query))
+              entry,
+        ];
+      },
+      dropdownMenuEntries: [
+        const DropdownMenuEntry<String>(value: _noCampusId, label: 'No campus'),
+        for (final campus in widget.campuses)
+          DropdownMenuEntry<String>(value: campus.id, label: _label(campus)),
+      ],
+      onSelected: (id) {
+        for (final campus in widget.campuses) {
+          if (campus.id == id) {
+            widget.onSelected(campus);
+            return;
+          }
+        }
+        _text.clear();
+        widget.onSelected(null);
+      },
+    );
+  }
 }
 
 class _OptionTile extends StatelessWidget {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/landlord.dart';
 import '../models/listing.dart';
+import 'listing_sort.dart';
 import 'supabase_listing_repository.dart';
 
 class ListingRepository {
@@ -295,14 +296,17 @@ final loadListingByIdProvider = FutureProvider.family<Listing?, String>((
   return ref.watch(listingRepositoryProvider).getListingById(id);
 });
 
-/// Campuses for the distance reference. Supabase mode reads the active campus
-/// table; sample mode uses [ListingRepository.sampleCampuses].
+/// Campuses for the distance reference, in alphabetical order. Supabase mode
+/// reads the active campus table; sample mode uses
+/// [ListingRepository.sampleCampuses].
 final loadCampusesProvider = FutureProvider<List<UniversityCampus>>((
   ref,
 ) async {
   final remote = ref.watch(supabaseListingRepositoryProvider);
-  if (remote != null) return remote.getActiveCampuses();
-  return ref.watch(listingRepositoryProvider).getActiveCampuses();
+  final campuses = remote != null
+      ? await remote.getActiveCampuses()
+      : ref.watch(listingRepositoryProvider).getActiveCampuses();
+  return sortCampusesByName(campuses);
 });
 
 final landlordsProvider = Provider<List<Landlord>>((ref) {

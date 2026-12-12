@@ -19,7 +19,18 @@ class SearchResultsScreen extends ConsumerWidget {
     final results = ref.watch(searchResultsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search results')),
+      appBar: AppBar(
+        title: const Text('Search results'),
+        actions: [
+          TextButton.icon(
+            key: const Key('results_sort_button'),
+            onPressed: () => context.pushNamed('sort-results'),
+            icon: const Icon(Icons.sort),
+            label: const Text('Sort'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
@@ -44,8 +55,7 @@ class SearchResultsScreen extends ConsumerWidget {
   }
 }
 
-/// The active query and filters, the current sort and campus, and the button
-/// that opens the sort screen.
+/// The active query and filters, and the current sort and campus.
 class _SearchSummary extends ConsumerWidget {
   const _SearchSummary();
 
@@ -97,37 +107,25 @@ class _SearchSummary extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Sorted by ${sort.label}',
-                      key: const Key('results_sort_label'),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    if (campus != null)
-                      Text(
-                        'Distance from ${campus.universityName}',
-                        key: const Key('results_campus_label'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              FilledButton.tonalIcon(
-                key: const Key('results_sort_button'),
-                onPressed: () => context.pushNamed('sort-results'),
-                icon: const Icon(Icons.sort),
-                label: const Text('Sort & campus'),
-              ),
-            ],
+          Text(
+            'Sorted by ${sort.label}',
+            key: const Key('results_sort_label'),
+            style: theme.textTheme.titleSmall,
           ),
+          if (campus != null)
+            Text.rich(
+              TextSpan(
+                text: 'Distance from ',
+                children: [
+                  TextSpan(
+                    text: campus.universityName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              key: const Key('results_campus_label'),
+              style: theme.textTheme.titleSmall,
+            ),
           if (sort == ListingSort.nearest)
             Padding(
               padding: const EdgeInsets.only(top: 4),

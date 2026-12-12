@@ -140,7 +140,7 @@ GoRouter _testRouter({String initialLocation = '/explore/results'}) {
 ListingRepository _repository([List<Listing>? listings]) => ListingRepository(
   landlords: const [],
   listings: listings ?? _testListings,
-  campuses: const [_campusA, _campusB],
+  campuses: const [_campusB, _campusA],
 );
 
 Future<ProviderContainer> _pump(
@@ -206,6 +206,28 @@ ListTile _tile(WidgetTester tester, String key) => tester.widget<ListTile>(
 
 bool _isSelected(WidgetTester tester, String key) =>
     _tile(tester, key).selected;
+
+/// The text field inside the campus dropdown.
+Finder _campusField() => find.descendant(
+  of: find.byKey(const Key('campus_menu')),
+  matching: find.byType(TextField),
+);
+
+/// What the campus dropdown currently shows.
+String _campusText(WidgetTester tester) =>
+    tester.widget<TextField>(_campusField()).controller!.text;
+
+Future<void> _openCampusMenu(WidgetTester tester) async {
+  await tester.tap(_campusField());
+  await tester.pumpAndSettle();
+}
+
+/// Opens the campus dropdown and picks the entry with [label].
+Future<void> _chooseCampus(WidgetTester tester, String label) async {
+  await _openCampusMenu(tester);
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('search and filters', () {
@@ -273,6 +295,53 @@ void main() {
       expect(_isSelected(tester, 'sort_option_newest'), isFalse);
     });
 
+    testWidgets('sorts by rent from high to low', (tester) async {
+      await _pump(tester);
+
+      await _openSortScreen(tester);
+      await _tapKey(tester, 'sort_option_rentHighToLow');
+      await _tapKey(tester, 'sort_done_button');
+
+      expect(find.text('Sorted by Rent: high to low'), findsOneWidget);
+      expect(_titlesInOrder(tester), [
+        'Room Far',
+        'Room Near',
+        'Room Mid',
+        'Room NoGps',
+      ]);
+    });
+
+    testWidgets('offers the four sorts', (tester) async {
+      await _pump(tester);
+      await _openSortScreen(tester);
+
+      for (final label in [
+        'Newest first',
+        'Rent: low to high',
+        'Rent: high to low',
+        'Nearest first',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+    });
+
+    testWidgets('the Sort button is in the app bar and says Sort', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final button = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const Key('results_sort_button')),
+      );
+      expect(button, findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.text('Sort')),
+        findsOneWidget,
+      );
+      expect(find.text('Sort & campus'), findsNothing);
+    });
+
     testWidgets('can go back to newest first', (tester) async {
       await _pump(tester);
 
@@ -314,16 +383,18 @@ void main() {
       await _pump(tester);
       await _openSortScreen(tester);
 
+      expect(_campusText(tester), isEmpty);
+
+      await _openCampusMenu(tester);
       expect(find.text('Campus A University'), findsOneWidget);
       expect(find.text('Campus B University'), findsOneWidget);
-      expect(_isSelected(tester, 'campus_option_none'), isTrue);
     });
 
     testWidgets('shows the distance to each located listing', (tester) async {
       await _pump(tester);
 
       await _openSortScreen(tester);
-      await _tapKey(tester, 'campus_option_campus_a');
+      await _chooseCampus(tester, 'Campus A University');
       await _tapKey(tester, 'sort_done_button');
 
       expect(find.text('Distance from Campus A University'), findsOneWidget);
@@ -341,13 +412,35 @@ void main() {
       );
     });
 
+    testWidgets('writes the campus name in bold', (tester) async {
+      await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(_campusA),
+      );
+
+      final label = tester.widget<Text>(
+        find.byKey(const Key('results_campus_label')),
+      );
+      final span = label.textSpan! as TextSpan;
+      expect(span.toPlainText(), 'Distance from Campus A University');
+      final name = span.children!.single as TextSpan;
+      expect(name.text, 'Campus A University');
+      expect(name.style?.fontWeight, FontWeight.bold);
+      expect(name.style?.fontStyle, isNot(FontStyle.italic));
+      expect(
+        label.style,
+        tester.widget<Text>(find.byKey(const Key('results_sort_label'))).style,
+      );
+    });
+
     testWidgets('sorts nearest first with unlocated listings last', (
       tester,
     ) async {
       await _pump(tester);
 
       await _openSortScreen(tester);
-      await _tapKey(tester, 'campus_option_campus_a');
+      await _chooseCampus(tester, 'Campus A University');
       await _tapKey(tester, 'sort_option_nearest');
       await _tapKey(tester, 'sort_done_button');
 
@@ -367,9 +460,9 @@ void main() {
       final container = await _pump(tester);
 
       await _openSortScreen(tester);
-      await _tapKey(tester, 'campus_option_campus_a');
+      await _chooseCampus(tester, 'Campus A University');
       await _tapKey(tester, 'sort_option_nearest');
-      await _tapKey(tester, 'campus_option_campus_b');
+      await _chooseCampus(tester, 'Campus B University');
       await _tapKey(tester, 'sort_done_button');
 
       expect(find.text('Distance from Campus B University'), findsOneWidget);
@@ -400,13 +493,11 @@ void main() {
       await _pump(tester);
 
       await _openSortScreen(tester);
-      await _tapKey(tester, 'campus_option_campus_b');
+      await _chooseCampus(tester, 'Campus B University');
       await _tapKey(tester, 'sort_done_button');
       await _openSortScreen(tester);
 
-      expect(_isSelected(tester, 'campus_option_campus_b'), isTrue);
-      expect(_isSelected(tester, 'campus_option_campus_a'), isFalse);
-      expect(_isSelected(tester, 'campus_option_none'), isFalse);
+      expect(_campusText(tester), 'Campus B University');
     });
 
     testWidgets('clearing the campus removes distances and nearest sort', (
@@ -415,15 +506,154 @@ void main() {
       final container = await _pump(tester);
 
       await _openSortScreen(tester);
-      await _tapKey(tester, 'campus_option_campus_a');
+      await _chooseCampus(tester, 'Campus A University');
       await _tapKey(tester, 'sort_option_nearest');
-      await _tapKey(tester, 'campus_option_none');
+      await _chooseCampus(tester, 'No campus');
       await _tapKey(tester, 'sort_done_button');
 
       expect(find.text('Sorted by Newest first'), findsOneWidget);
       expect(find.byKey(const Key('listing_distance_near')), findsNothing);
       expect(container.read(selectedCampusProvider), isNull);
       expect(container.read(searchSortProvider), ListingSort.newest);
+    });
+  });
+
+  group('campus list', () {
+    final catalog = [
+      for (final entry in {
+        'campus_law': 'Tashkent State University of Law',
+        'campus_cau': 'Central Asian University in Tashkent',
+        'campus_nuu': 'New Uzbekistan University',
+      }.entries)
+        UniversityCampus(
+          id: entry.key,
+          universityId: 'u_${entry.key}',
+          universityName: entry.value,
+          name: entry.value,
+          address: 'Tashkent',
+          latitude: 41.3,
+          longitude: 69.2,
+        ),
+    ];
+
+    Future<ProviderContainer> pumpCatalog(WidgetTester tester) async {
+      final container = await _pump(
+        tester,
+        overrides: [loadCampusesProvider.overrideWith((ref) => catalog)],
+      );
+      await _openSortScreen(tester);
+      return container;
+    }
+
+    testWidgets('is one dropdown, not a button for every campus', (
+      tester,
+    ) async {
+      await pumpCatalog(tester);
+
+      expect(find.byType(DropdownMenu<String>), findsOneWidget);
+      // Closed: none of the campuses is shown yet.
+      expect(find.text('New Uzbekistan University'), findsNothing);
+
+      await _openCampusMenu(tester);
+      expect(find.text('New Uzbekistan University'), findsOneWidget);
+      expect(find.text('No campus'), findsWidgets);
+    });
+
+    testWidgets('starts empty so a campus name can be typed at once', (
+      tester,
+    ) async {
+      await pumpCatalog(tester);
+      expect(_campusText(tester), isEmpty);
+
+      await tester.enterText(_campusField(), 'new');
+      await tester.pumpAndSettle();
+
+      expect(_campusText(tester), 'new');
+      expect(find.text('New Uzbekistan University'), findsOneWidget);
+      expect(find.text('Tashkent State University of Law'), findsNothing);
+    });
+
+    testWidgets('is empty again after choosing No campus', (tester) async {
+      await pumpCatalog(tester);
+
+      await _chooseCampus(tester, 'New Uzbekistan University');
+      expect(_campusText(tester), 'New Uzbekistan University');
+
+      await _chooseCampus(tester, 'No campus');
+      expect(_campusText(tester), isEmpty);
+    });
+
+    testWidgets('is in alphabetical order', (tester) async {
+      await _pump(tester);
+      await _openSortScreen(tester);
+      await _openCampusMenu(tester);
+
+      // The repository holds them as B, A; the menu shows A first.
+      final a = tester.getTopLeft(find.text('Campus A University')).dy;
+      final b = tester.getTopLeft(find.text('Campus B University')).dy;
+      expect(a, lessThan(b));
+    });
+
+    testWidgets('can be filtered by typing, ignoring case', (tester) async {
+      await pumpCatalog(tester);
+
+      await tester.enterText(_campusField(), 'uNiVeRsItY oF');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tashkent State University of Law'), findsOneWidget);
+      expect(find.text('New Uzbekistan University'), findsNothing);
+      expect(find.text('Central Asian University in Tashkent'), findsNothing);
+    });
+
+    testWidgets('shows every campus again when the text is cleared', (
+      tester,
+    ) async {
+      await pumpCatalog(tester);
+
+      await tester.enterText(_campusField(), 'law');
+      await tester.pumpAndSettle();
+      expect(find.text('New Uzbekistan University'), findsNothing);
+
+      await tester.enterText(_campusField(), '');
+      await tester.pumpAndSettle();
+      expect(find.text('New Uzbekistan University'), findsOneWidget);
+      expect(find.text('Central Asian University in Tashkent'), findsOneWidget);
+    });
+
+    testWidgets('keeps No campus available when nothing matches', (
+      tester,
+    ) async {
+      await pumpCatalog(tester);
+
+      await tester.enterText(_campusField(), 'zzz');
+      await tester.pumpAndSettle();
+
+      expect(find.text('New Uzbekistan University'), findsNothing);
+      expect(find.text('Tashkent State University of Law'), findsNothing);
+      expect(find.text('No campus'), findsWidgets);
+    });
+
+    testWidgets('selects the campus that was picked from the menu', (
+      tester,
+    ) async {
+      final container = await pumpCatalog(tester);
+
+      await _chooseCampus(tester, 'New Uzbekistan University');
+
+      expect(container.read(selectedCampusProvider)?.id, 'campus_nuu');
+      expect(_campusText(tester), 'New Uzbekistan University');
+    });
+
+    testWidgets('keeps the selected campus while the filter text changes', (
+      tester,
+    ) async {
+      final container = await pumpCatalog(tester);
+
+      await _chooseCampus(tester, 'New Uzbekistan University');
+      await tester.enterText(_campusField(), 'law');
+      await tester.pumpAndSettle();
+
+      expect(container.read(selectedCampusProvider)?.id, 'campus_nuu');
     });
   });
 
@@ -591,6 +821,9 @@ void main() {
       await _tapKey(tester, 'campus_retry_button');
 
       expect(find.byKey(const Key('campus_error')), findsNothing);
+      expect(find.byKey(const Key('campus_menu')), findsOneWidget);
+
+      await _openCampusMenu(tester);
       expect(find.text('Campus A University'), findsOneWidget);
     });
   });

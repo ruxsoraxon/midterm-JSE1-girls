@@ -7,6 +7,7 @@ import 'supabase_listing_repository.dart' show UniversityCampus;
 enum ListingSort {
   newest('Newest first'),
   rentLowToHigh('Rent: low to high'),
+  rentHighToLow('Rent: high to low'),
   nearest('Nearest first');
 
   final String label;
@@ -65,6 +66,8 @@ double? distanceToCampusKm(Listing listing, UniversityCampus campus) {
 ///
 /// - [ListingSort.newest]: most recently created first.
 /// - [ListingSort.rentLowToHigh]: cheapest first, newest first on equal rent.
+/// - [ListingSort.rentHighToLow]: most expensive first, newest first on equal
+///   rent.
 /// - [ListingSort.nearest]: closest to [campus] first. Listings without
 ///   coordinates come after every located listing. Without a campus there is
 ///   no distance to compare, so this falls back to newest first.
@@ -96,6 +99,13 @@ List<SearchResult> sortListings(
         );
         return byRent != 0 ? byRent : newestFirst(a, b);
       });
+    case ListingSort.rentHighToLow:
+      results.sort((a, b) {
+        final byRent = b.listing.monthlyRentUzs.compareTo(
+          a.listing.monthlyRentUzs,
+        );
+        return byRent != 0 ? byRent : newestFirst(a, b);
+      });
     case ListingSort.nearest:
       results.sort((a, b) {
         final distanceA = a.distanceKm;
@@ -110,4 +120,16 @@ List<SearchResult> sortListings(
       });
   }
   return List.unmodifiable(results);
+}
+
+/// Campuses in alphabetical order by university name (ignoring case).
+List<UniversityCampus> sortCampusesByName(List<UniversityCampus> campuses) {
+  return [...campuses]..sort((a, b) {
+    final byUniversity = a.universityName.toLowerCase().compareTo(
+      b.universityName.toLowerCase(),
+    );
+    return byUniversity != 0
+        ? byUniversity
+        : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
 }
