@@ -46,8 +46,9 @@ not automatically loaded by Flutter.
   published and unpublished listings, and the reviewed starter campuses with
   official address and OpenStreetMap coordinate sources. These fixtures are
   for local development only and are not user credentials.
-- Landlord roles are assigned by a trusted operator; clients cannot promote
-  their own profiles. Landlord profiles require a phone number.
+- Users choose student or landlord themselves; there is no approval step, and
+  students judge landlords by the trust badge (active posting count). Landlord
+  profiles require a phone number, stored as unverified contact info.
 - Only the migration steward deploys reviewed migrations to the shared hosted
   project. Teammates use local environment configuration and personal Auth
   accounts; do not share dashboard credentials.
