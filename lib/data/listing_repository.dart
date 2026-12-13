@@ -2,17 +2,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/landlord.dart';
 import '../models/listing.dart';
+import 'listing_sort.dart';
 import 'supabase_listing_repository.dart';
 
 class ListingRepository {
   final List<Landlord> _landlords;
   final List<Listing> _listings;
+  final List<UniversityCampus> _campuses;
 
-  ListingRepository({List<Landlord>? landlords, List<Listing>? listings})
-    : _landlords = List.unmodifiable(landlords ?? sampleLandlords),
-      _listings = List.unmodifiable(listings ?? sampleListings);
+  ListingRepository({
+    List<Landlord>? landlords,
+    List<Listing>? listings,
+    List<UniversityCampus>? campuses,
+  }) : _landlords = List.unmodifiable(landlords ?? sampleLandlords),
+       _listings = List.unmodifiable(listings ?? sampleListings),
+       _campuses = List.unmodifiable(campuses ?? sampleCampuses);
 
   List<Listing> getAllListings() => _listings;
+
+  /// Supported campuses used as the reference point for distances. A listing
+  /// is not tied to one campus: distances are computed per selected campus.
+  List<UniversityCampus> getActiveCampuses() => _campuses;
 
   List<Landlord> getAllLandlords() => _landlords;
 
@@ -100,6 +110,54 @@ class ListingRepository {
         .length;
     return LandlordTrustBadge.fromPostingCount(activeCount);
   }
+
+  static const List<UniversityCampus> sampleCampuses = [
+    UniversityCampus(
+      id: 'campus_nuu',
+      universityId: 'university_nuu',
+      universityName: 'New Uzbekistan University',
+      name: 'New Uzbekistan University',
+      address: 'Tashkent, Uzbekistan',
+      latitude: 41.3160596,
+      longitude: 69.2928968,
+    ),
+    UniversityCampus(
+      id: 'campus_tsul',
+      universityId: 'university_tsul',
+      universityName: 'Tashkent State University of Law',
+      name: 'Tashkent State University of Law',
+      address: 'Tashkent, Uzbekistan',
+      latitude: 41.3146197,
+      longitude: 69.2773491,
+    ),
+    UniversityCampus(
+      id: 'campus_uwed',
+      universityId: 'university_uwed',
+      universityName: 'University of World Economy and Diplomacy',
+      name: 'University of World Economy and Diplomacy',
+      address: 'Tashkent, Uzbekistan',
+      latitude: 41.3246027,
+      longitude: 69.319148,
+    ),
+    UniversityCampus(
+      id: 'campus_cau',
+      universityId: 'university_cau',
+      universityName: 'Central Asian University in Tashkent',
+      name: 'Central Asian University in Tashkent',
+      address: 'Tashkent, Uzbekistan',
+      latitude: 41.3284784,
+      longitude: 69.4257205,
+    ),
+    UniversityCampus(
+      id: 'campus_tsue',
+      universityId: 'university_tsue',
+      universityName: 'Tashkent State University of Economics',
+      name: 'Tashkent State University of Economics',
+      address: 'Tashkent, Uzbekistan',
+      latitude: 41.311205,
+      longitude: 69.2363923,
+    ),
+  ];
 
   static final List<Landlord> sampleLandlords = [
     Landlord(
@@ -236,6 +294,19 @@ final loadListingByIdProvider = FutureProvider.family<Listing?, String>((
   final remote = ref.watch(supabaseListingRepositoryProvider);
   if (remote != null) return remote.getListingById(id);
   return ref.watch(listingRepositoryProvider).getListingById(id);
+});
+
+/// Campuses for the distance reference, in alphabetical order. Supabase mode
+/// reads the active campus table; sample mode uses
+/// [ListingRepository.sampleCampuses].
+final loadCampusesProvider = FutureProvider<List<UniversityCampus>>((
+  ref,
+) async {
+  final remote = ref.watch(supabaseListingRepositoryProvider);
+  final campuses = remote != null
+      ? await remote.getActiveCampuses()
+      : ref.watch(listingRepositoryProvider).getActiveCampuses();
+  return sortCampusesByName(campuses);
 });
 
 final landlordsProvider = Provider<List<Landlord>>((ref) {

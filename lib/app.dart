@@ -15,6 +15,9 @@ import 'listing_form/listing_preview_screen.dart';
 import 'models/listing.dart';
 import 'saved/compare_listings_screen.dart';
 import 'saved/saved_listings_screen.dart';
+import 'search_results/search_results_screen.dart';
+import 'search_results/sort_results_screen.dart';
+import 'welcome_screen.dart';
 import 'viewing_requests/viewing_request_form_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
 import 'welcome_screen.dart';
@@ -39,6 +42,16 @@ class App extends StatelessWidget {
         path: '/explore',
         name: 'explore',
         builder: (context, state) => const ExploreScreen(),
+      ),
+      GoRoute(
+        path: '/explore/results',
+        name: 'search-results',
+        builder: (context, state) => const SearchResultsScreen(),
+      ),
+      GoRoute(
+        path: '/explore/results/sort',
+        name: 'sort-results',
+        builder: (context, state) => const SortResultsScreen(),
       ),
       GoRoute(
         path: '/saved',
