@@ -141,6 +141,16 @@ class _ListingDetails extends StatelessWidget {
         Text(listing.description, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 12),
         FilledButton.icon(
+          key: const Key('contact_landlord_button'),
+          onPressed: () => context.pushNamed(
+            'contact-landlord',
+            pathParameters: {'id': listing.id},
+          ),
+          icon: const Icon(Icons.phone_outlined),
+          label: const Text('Contact landlord'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
           key: const Key('request_viewing_button'),
           onPressed: () => context.pushNamed(
             'viewing-request-form',
