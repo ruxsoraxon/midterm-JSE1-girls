@@ -1,4 +1,5 @@
-import '../auth/auth_validators.dart';
+import '../listing_form/rent_parser.dart' as form_rent;
+import 'uz_phone.dart';
 
 const List<String> standardListingAmenities = [
   'Wi-Fi',
@@ -80,11 +81,7 @@ class LandlordListingValidators {
     return null;
   }
 
-  static int? parseRentUzs(String? value) {
-    final digits = (value ?? '').replaceAll(RegExp(r'[\s,_]'), '');
-    if (digits.isEmpty) return null;
-    return int.tryParse(digits);
-  }
+  static int? parseRentUzs(String? value) => form_rent.parseRentUzs(value);
 
   static String? validateMonthlyRent(String? value) {
     final trimmed = value?.trim() ?? '';
@@ -112,7 +109,7 @@ class LandlordListingValidators {
   }
 
   static String? validatePublishPhone(String? value) {
-    return AuthValidators.validatePhone(value);
+    return UzbekPhone.validate(value);
   }
 
   static String formatUzs(int amount) {

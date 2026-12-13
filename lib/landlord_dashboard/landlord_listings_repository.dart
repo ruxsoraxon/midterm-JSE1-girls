@@ -10,6 +10,7 @@ import '../data/supabase_listing_repository.dart';
 import '../models/listing.dart';
 import 'landlord_listing_validators.dart';
 import 'listing_draft.dart';
+import 'uz_phone.dart';
 
 class LandlordListingsException implements Exception {
   const LandlordListingsException(this.message);
@@ -168,18 +169,18 @@ class LandlordListingsService {
     return '';
   }
 
-  Future<Listing> saveListing({
+ Future<Listing> saveListing({
     required AuthSession session,
     required ListingDraft draft,
     required bool publish,
   }) async {
-    final trimmedPhone = draft.contactPhone.trim();
+    final phone = UzbekPhone.normalize(draft.contactPhone);
     if (publish) {
-      final phoneError = LandlordListingValidators.validatePublishPhone(
-        trimmedPhone,
-      );
-      if (phoneError != null) {
-        throw LandlordListingsException(phoneError);
+      if (phone == null) {
+        throw LandlordListingsException(
+          LandlordListingValidators.validatePublishPhone(draft.contactPhone) ??
+              'A valid phone number is required.',
+        );
       }
       final coordError = LandlordListingValidators.validateCoordinates(
         latitude: draft.latitude,
@@ -196,10 +197,10 @@ class LandlordListingsService {
     }
 
     if (config == null) {
-      if (trimmedPhone.isNotEmpty) {
+      if (phone != null) {
         ref
             .read(localLandlordOverridesProvider.notifier)
-            .savePhone(session.userId, trimmedPhone);
+            .savePhone(session.userId, phone);
       }
       final saved = Listing(
         id:
@@ -227,13 +228,13 @@ class LandlordListingsService {
       return saved;
     }
 
-    if (trimmedPhone.isNotEmpty) {
+    if (phone != null) {
       final profileUri = Uri.parse('$_baseUrl/rest/v1/profiles')
           .replace(queryParameters: {'id': 'eq.${session.userId}'});
       final profileResponse = await _client.patch(
         profileUri,
         headers: _headers(session.accessToken),
-        body: jsonEncode({'phone': trimmedPhone}),
+        body: jsonEncode({'phone': phone}),
       );
       if (profileResponse.statusCode < 200 ||
           profileResponse.statusCode >= 300) {
@@ -243,6 +244,7 @@ class LandlordListingsService {
       }
     }
 
+    
     final payload = <String, dynamic>{
       'landlord_id': session.userId,
       'title': draft.title.trim(),
