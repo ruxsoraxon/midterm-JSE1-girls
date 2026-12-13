@@ -20,7 +20,6 @@ import 'search_results/sort_results_screen.dart';
 import 'welcome_screen.dart';
 import 'viewing_requests/viewing_request_form_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
-import 'welcome_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
