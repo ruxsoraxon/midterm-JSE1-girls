@@ -99,7 +99,7 @@ class App extends StatelessWidget {
         name: 'role-selection',
         builder: (context, state) => const RoleSelectionScreen(),
       ),
-            GoRoute(
+      GoRoute(
         path: '/dashboard',
         name: 'landlord-dashboard',
         builder: (context, state) => const LandlordDashboardScreen(),

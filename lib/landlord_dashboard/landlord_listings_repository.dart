@@ -88,6 +88,17 @@ class LandlordListingsService {
     'Accept': 'application/json',
   };
 
+  LandlordListingsException _failure(http.Response response, String action) {
+    if (response.statusCode == 401) {
+      return const LandlordListingsException(
+        'Your session expired. Please sign in again.',
+      );
+    }
+    return LandlordListingsException(
+      'Could not $action (${response.statusCode}).',
+    );
+  }
+
   Future<List<Listing>> fetchMyListings(AuthSession session) async {
     if (config == null) {
       final base = ref.read(listingRepositoryProvider).getAllListings();
@@ -116,9 +127,7 @@ class LandlordListingsService {
       headers: _headers(session.accessToken),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw LandlordListingsException(
-        'Could not load your listings (${response.statusCode}).',
-      );
+      throw _failure(response, 'load your listings');
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! List) {
@@ -169,7 +178,7 @@ class LandlordListingsService {
     return '';
   }
 
- Future<Listing> saveListing({
+  Future<Listing> saveListing({
     required AuthSession session,
     required ListingDraft draft,
     required bool publish,
@@ -238,13 +247,10 @@ class LandlordListingsService {
       );
       if (profileResponse.statusCode < 200 ||
           profileResponse.statusCode >= 300) {
-        throw LandlordListingsException(
-          'Could not save contact phone (${profileResponse.statusCode}).',
-        );
+        throw _failure(profileResponse, 'save your contact phone');
       }
     }
 
-    
     final payload = <String, dynamic>{
       'landlord_id': session.userId,
       'title': draft.title.trim(),
@@ -290,9 +296,7 @@ class LandlordListingsService {
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw LandlordListingsException(
-        'Could not save listing (${response.statusCode}): ${response.body}',
-      );
+      throw _failure(response, 'save the listing');
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! List || decoded.isEmpty || decoded.first is! Map) {

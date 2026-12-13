@@ -12,3 +12,4 @@ screen.
 - `listing_preview_screen_test.dart` covers preview data and the unavailable state.
 - `viewing_requests_test.dart` covers the viewing request validators, the form from a listing, invalid and valid submissions, and the request list with its empty state.
 - `auth_test.dart` covers sign-up, sign-in, role selection and the signed-in Welcome entry points with a fake auth service.
+- `landlord_dashboard_test.dart` covers the Uzbekistan phone rule, the landlord listing validators, the shared listing draft, and ownership filtering of My listings.
