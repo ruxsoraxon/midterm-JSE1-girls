@@ -4,10 +4,18 @@ import '../formatters.dart';
 import '../models/listing.dart';
 
 class ListingCard extends StatelessWidget {
-  const ListingCard({super.key, required this.listing, this.onTap});
+  const ListingCard({
+    super.key,
+    required this.listing,
+    this.onTap,
+    this.distanceLabel,
+  });
 
   final Listing listing;
   final VoidCallback? onTap;
+
+  /// Approximate distance text, for example "≈ 2.4 km". Null shows nothing.
+  final String? distanceLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +51,26 @@ class ListingCard extends StatelessWidget {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
+                    if (distanceLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.place_outlined,
+                            size: 16,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            distanceLabel!,
+                            key: Key('listing_distance_${listing.id}'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Text(
                       formatRentUzs(listing.monthlyRentUzs),
