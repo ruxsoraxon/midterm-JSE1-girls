@@ -15,6 +15,8 @@ import 'viewing_requests/viewing_requests_screen.dart';
 import 'auth/role_selection_screen.dart';
 import 'auth/sign_in_screen.dart';
 import 'auth/sign_up_screen.dart';
+import 'landlord_dashboard/landlord_dashboard_screen.dart';
+import 'landlord_dashboard/my_listings_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -96,6 +98,16 @@ class App extends StatelessWidget {
         path: '/role-selection',
         name: 'role-selection',
         builder: (context, state) => const RoleSelectionScreen(),
+      ),
+      GoRoute(
+        path: '/landlord/dashboard',
+        name: 'landlord-dashboard',
+        builder: (context, state) => const LandlordDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/landlord/listings',
+        name: 'my-listings',
+        builder: (context, state) => const MyListingsScreen(),
       ),
     ],
   );
