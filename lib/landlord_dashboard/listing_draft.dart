@@ -132,6 +132,25 @@ class ListingDraftNotifier extends Notifier<ListingDraft> {
   @override
   ListingDraft build() => const ListingDraft();
 
+  void saveFormData(ListingFormData data) {
+    final audience = switch (data.audience) {
+      ListingFormAudience.studentsWelcome => ListingAudience.studentsWelcome,
+      ListingFormAudience.girls => ListingAudience.girls,
+      ListingFormAudience.boys => ListingAudience.boys,
+    };
+    updateDetails(
+      title: data.title,
+      description: data.description,
+      district: data.district,
+      propertyType: data.propertyType,
+      roomCount: data.roomCount,
+      audience: audience,
+      photos: data.photos,
+      address: data.address,
+    );
+    state = state.copyWith(monthlyRentUzs: data.monthlyRentUzs);
+  }
+
   void updateDetails({
     required String title,
     required String description,

@@ -17,6 +17,9 @@ import 'auth/sign_in_screen.dart';
 import 'auth/sign_up_screen.dart';
 import 'landlord_dashboard/landlord_dashboard_screen.dart';
 import 'landlord_dashboard/my_listings_screen.dart';
+import 'landlord_dashboard/draft_details_screen.dart';
+import 'landlord_dashboard/location_screen.dart';
+import 'landlord_dashboard/rent_amenities_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -108,6 +111,21 @@ class App extends StatelessWidget {
         path: '/dashboard/listings',
         name: 'my-listings',
         builder: (context, state) => const MyListingsScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/new',
+        name: 'draft-details',
+        builder: (context, state) => const DraftDetailsScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/new/location',
+        name: 'draft-location',
+        builder: (context, state) => const LocationScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/new/rent',
+        name: 'draft-rent',
+        builder: (context, state) => const RentAmenitiesScreen(),
       ),
     ],
   );

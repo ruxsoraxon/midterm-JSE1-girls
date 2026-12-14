@@ -19,6 +19,10 @@ its validation rules, and the dashboard and My listings screens.
   listings, with links to My listings and to create a listing.
 - `my_listings_screen.dart`: the signed-in landlord's own listings, grouped as
   available and unavailable, with loading, error and empty states.
+- `landlord_only_screen.dart`: the message shown to signed-out visitors and students who open a landlord screen.
+- `draft_details_screen.dart`: step 1, the validated form from `lib/listing_form/` filled from and saved into the draft.
+- `location_screen.dart`: step 2, street address and typed latitude and longitude, validated for Tashkent.
+- `rent_amenities_screen.dart`: step 3, rent, amenities, availability and contact phone; publishing saves the phone on the profile and then the listing.
 
 ## Main flow
 1. The landlord opens the dashboard and starts a new draft or edits a listing.

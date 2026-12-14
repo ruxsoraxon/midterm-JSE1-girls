@@ -63,14 +63,14 @@ class LandlordDashboardScreen extends ConsumerWidget {
       ref
           .read(listingDraftProvider.notifier)
           .startNewDraft(contactPhone: savedPhone);
-      context.pushNamed('create-listing');
+      context.pushNamed('draft-details');
     }
 
     void startEditFlow(Listing listing) {
       ref
           .read(listingDraftProvider.notifier)
           .loadExistingListing(listing, contactPhone: savedPhone);
-      context.pushNamed('create-listing');
+      context.pushNamed('draft-details');
     }
 
     return Scaffold(
