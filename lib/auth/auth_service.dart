@@ -7,10 +7,7 @@ abstract class AuthService {
     required String password,
   });
 
-  Future<AuthSession> signIn({
-    required String email,
-    required String password,
-  });
+  Future<AuthSession> signIn({required String email, required String password});
 
   /// Exchanges a saved refresh token for a fresh session. Returns null when
   /// the token is no longer valid; throws [AuthFailure] when the server cannot
