@@ -287,18 +287,22 @@ void main() {
   });
 
   group('sample campuses', () {
-    test('lists the five supported universities with valid coordinates', () {
+    test('lists the supported universities with valid coordinates', () {
       final campuses = ListingRepository().getActiveCampuses();
-      expect(
-        [for (final campus in campuses) campus.universityName],
-        [
-          'New Uzbekistan University',
-          'Tashkent State University of Law',
-          'University of World Economy and Diplomacy',
-          'Central Asian University in Tashkent',
-          'Tashkent State University of Economics',
-        ],
-      );
+      expect(campuses, hasLength(11));
+      expect(campuses.map((campus) => campus.universityName).toSet(), {
+        'Westminster International University in Tashkent',
+        'Tashkent University of Information Technologies named after Muhammad al-Khwarizmi',
+        'New Uzbekistan University',
+        'Inha University in Tashkent',
+        'Turin Polytechnic University in Tashkent',
+        'National University of Uzbekistan',
+        'Tashkent State University of Economics',
+        'Tashkent State University of Law',
+        'University of World Economy and Diplomacy',
+        'Central Asian University in Tashkent',
+        'Islom Karimov Tashkent State Technical University',
+      });
       for (final campus in campuses) {
         expect(campus.latitude, inInclusiveRange(41, 42), reason: campus.id);
         expect(campus.longitude, inInclusiveRange(69, 70), reason: campus.id);

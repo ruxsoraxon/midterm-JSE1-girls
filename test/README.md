@@ -9,6 +9,7 @@ screen.
 - `app_navigation_test.dart` covers Explore, listing details, landlord profile,
   and the listing form preview routes.
 - `listing_details_test.dart` covers populated and unknown listing details.
+- `listing_repository_test.dart` covers sample repository behavior and the full sample campus catalog.
 - `listing_preview_screen_test.dart` covers preview data and the unavailable state.
 - `viewing_requests_test.dart` covers the viewing request validators, the form from a listing, invalid and valid submissions, and the request list with its empty state.
 - `auth_test.dart` covers sign-up, sign-in, role selection and the signed-in Welcome entry points with a fake auth service.
