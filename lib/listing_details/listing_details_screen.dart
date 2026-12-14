@@ -153,7 +153,7 @@ class _ListingDetails extends StatelessWidget {
         FilledButton.icon(
           key: const Key('request_viewing_button'),
           onPressed: () => context.pushNamed(
-            'viewing-request-form',
+            'contact-landlord',
             pathParameters: {'id': listing.id},
           ),
           icon: const Icon(Icons.event_available_outlined),

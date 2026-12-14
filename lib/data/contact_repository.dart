@@ -5,6 +5,7 @@ import '../auth/auth_models.dart';
 import '../auth/auth_providers.dart';
 import '../models/landlord.dart';
 import '../models/listing.dart';
+import '../viewing_requests/viewing_request.dart';
 import 'listing_repository.dart';
 import 'supabase_listing_repository.dart';
 
@@ -46,6 +47,7 @@ class ContactRepository {
 
   /// In-memory student phone store for sample mode / tests without Supabase.
   static final Map<String, String> _localProfilePhones = {};
+  static final Map<String, List<ViewingRequest>> _localViewingRequests = {};
 
   SupabaseRestClient _clientFor(String? accessToken) {
     return SupabaseRestClient(
@@ -174,6 +176,8 @@ class ContactRepository {
   Future<void> submitViewingRequest({
     required AuthSession session,
     required String listingId,
+    required String landlordId,
+    required String studentName,
     required String preferredTime,
   }) async {
     final profilePhone = await getStudentProfilePhone(session: session);
@@ -182,7 +186,26 @@ class ContactRepository {
         'Add a valid phone number to your profile before submitting a viewing request.',
       );
     }
-    if (config == null) return;
+    if (config == null) {
+      final requests = _localViewingRequests.putIfAbsent(
+        session.userId,
+        () => [],
+      );
+      final createdAt = DateTime.now();
+      requests.insert(
+        0,
+        ViewingRequest(
+          id: 'request-${createdAt.microsecondsSinceEpoch}',
+          listingId: listingId,
+          landlordId: landlordId,
+          studentName: studentName.trim(),
+          phone: profilePhone.trim(),
+          preferredTime: preferredTime.trim(),
+          createdAt: createdAt,
+        ),
+      );
+      return;
+    }
 
     final client = _clientFor(session.accessToken);
     try {
@@ -191,9 +214,55 @@ class ContactRepository {
         values: {
           'listing_id': listingId,
           'student_id': session.userId,
+          'student_name': studentName.trim(),
           'preferred_time': preferredTime.trim(),
         },
       );
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Loads this student's persisted viewing requests, newest first.
+  Future<List<ViewingRequest>> getViewingRequests({
+    required AuthSession session,
+  }) async {
+    if (config == null) {
+      return List.unmodifiable(
+        _localViewingRequests[session.userId] ?? const [],
+      );
+    }
+
+    final client = _clientFor(session.accessToken);
+    try {
+      final rows = await client.select(
+        'viewing_requests',
+        columns:
+            'id,listing_id,student_name,preferred_time,created_at,'
+            'profiles!viewing_requests_student_id_fkey(phone),'
+            'listings!viewing_requests_listing_id_fkey(landlord_id)',
+        filters: {'student_id': 'eq.${session.userId}'},
+        order: 'created_at.desc',
+      );
+      return rows
+          .map((row) {
+            final profile = row['profiles'];
+            final listing = row['listings'];
+            return ViewingRequest(
+              id: row['id'] as String,
+              listingId: row['listing_id'] as String,
+              landlordId: listing is Map<String, dynamic>
+                  ? listing['landlord_id'] as String? ?? ''
+                  : '',
+              studentName: row['student_name'] as String,
+              phone: profile is Map<String, dynamic>
+                  ? profile['phone'] as String? ?? ''
+                  : '',
+              preferredTime: row['preferred_time'] as String,
+              createdAt: DateTime.parse(row['created_at'] as String),
+            );
+          })
+          .toList(growable: false);
     } finally {
       client.close();
     }

@@ -34,6 +34,8 @@ create table public.viewing_requests (
     references public.listings (id) on delete cascade,
   student_id uuid not null default auth.uid()
     references public.profiles (id) on delete cascade,
+  student_name text not null
+    check (length(trim(student_name)) >= 2),
   preferred_time text not null
     check (length(trim(preferred_time)) >= 3),
   status text not null default 'pending'
@@ -58,6 +60,7 @@ create policy "Students with a phone number can submit viewing requests"
       select 1
       from public.profiles
       where id = (select auth.uid())
+        and role = 'student'
         and phone is not null
         and length(trim(phone)) > 0
     )

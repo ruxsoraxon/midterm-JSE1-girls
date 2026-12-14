@@ -4,9 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:real_landlords_for_students/app.dart';
+import 'package:real_landlords_for_students/auth/auth_models.dart';
+import 'package:real_landlords_for_students/auth/auth_providers.dart';
+import 'package:real_landlords_for_students/data/contact_repository.dart';
 import 'package:real_landlords_for_students/viewing_requests/viewing_request_validators.dart';
 
 const _listingTitle = 'Bright 2-Room Apartment Near Campus Route';
+
+AuthSession _studentSession() => const AuthSession(
+  userId: 'viewing-request-test-student',
+  email: 'student@newuu.uz',
+  role: UserRole.student,
+  roleSelected: true,
+  accessToken: 'test-token',
+);
+
+class _SignedInSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession? build() => _studentSession();
+}
 
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
@@ -17,24 +33,6 @@ Future<GoRouter> _pumpApp(
   await tester.pumpWidget(ProviderScope(child: App(router: router)));
   await tester.pumpAndSettle();
   return router;
-}
-
-Future<void> _fillForm(
-  WidgetTester tester, {
-  String name = 'Aziza',
-  String phone = '+998 90 123 45 67',
-  String time = 'Saturday after 3 pm',
-}) async {
-  await tester.enterText(find.byKey(const Key('viewing_name_field')), name);
-  await tester.enterText(find.byKey(const Key('viewing_phone_field')), phone);
-  await tester.enterText(find.byKey(const Key('viewing_time_field')), time);
-}
-
-Future<void> _tapSend(WidgetTester tester) async {
-  final button = find.byKey(const Key('submit_viewing_button'));
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -72,7 +70,7 @@ void main() {
     expect(find.text('Browse rooms'), findsOneWidget);
   });
 
-  testWidgets('a listing opens the viewing request form', (tester) async {
+  testWidgets('listing action opens the contact workflow', (tester) async {
     await _pumpApp(tester, initialLocation: '/listings/listing_1');
 
     await tester.drag(find.byType(ListView).last, const Offset(0, -700));
@@ -82,73 +80,56 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('submit_viewing_button')), findsOneWidget);
-    expect(find.text(_listingTitle), findsOneWidget);
+    expect(find.text('Contact landlord'), findsOneWidget);
+    expect(find.byKey(const Key('contact_sign_in_button')), findsOneWidget);
   });
 
-  testWidgets('invalid submission shows errors and saves nothing', (
+  testWidgets('request submitted from contact screen appears in the list', (
     tester,
   ) async {
-    await _pumpApp(
-      tester,
-      initialLocation: '/listings/listing_1/viewing-request',
+    final repository = ContactRepository();
+    final session = _studentSession();
+    await repository.saveStudentProfilePhone(
+      session: session,
+      phone: '+998 90 123 45 67',
     );
 
-    await _tapSend(tester);
-
-    expect(find.text('Name is required.'), findsOneWidget);
-    expect(find.text('Phone number is required.'), findsOneWidget);
-    expect(find.text('Preferred time is required.'), findsOneWidget);
-    expect(find.byKey(const Key('submit_viewing_button')), findsOneWidget);
-    expect(find.text('My viewing requests'), findsNothing);
-  });
-
-  testWidgets('rejects an invalid phone number', (tester) async {
-    await _pumpApp(
-      tester,
-      initialLocation: '/listings/listing_1/viewing-request',
+    final router = App.createAppRouter(
+      initialLocation: '/listings/listing_1/contact',
     );
-
-    await _fillForm(tester, phone: 'abc');
-    await _tapSend(tester);
-
-    expect(
-      find.text('Enter a valid phone number, e.g. +998 90 123 45 67.'),
-      findsOneWidget,
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_SignedInSessionNotifier.new),
+          contactRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: App(router: router),
+      ),
     );
-    expect(find.text('My viewing requests'), findsNothing);
-  });
+    await tester.pumpAndSettle();
 
-  testWidgets('valid submission confirms and lists the request', (
-    tester,
-  ) async {
-    await _pumpApp(
-      tester,
-      initialLocation: '/listings/listing_1/viewing-request',
+    await tester.enterText(
+      find.byKey(const Key('contact_viewing_name_field')),
+      'Aziza',
     );
-
-    await _fillForm(tester);
-    await _tapSend(tester);
+    await tester.enterText(
+      find.byKey(const Key('contact_viewing_time_field')),
+      'Saturday after 3 pm',
+    );
+    final button = find.byKey(const Key('contact_submit_viewing_button'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
 
     expect(
       find.text('Viewing request sent for "$_listingTitle".'),
       findsOneWidget,
     );
     expect(find.text('My viewing requests'), findsOneWidget);
-    expect(find.text('No viewing requests yet'), findsNothing);
     expect(find.text(_listingTitle), findsOneWidget);
     expect(find.text('Preferred time: Saturday after 3 pm'), findsOneWidget);
     expect(find.text('Name: Aziza'), findsOneWidget);
     expect(find.text('Phone: +998 90 123 45 67'), findsOneWidget);
-  });
-
-  testWidgets('unknown listing ID shows a not-found state', (tester) async {
-    await _pumpApp(
-      tester,
-      initialLocation: '/listings/missing/viewing-request',
-    );
-
-    expect(find.text('This listing could not be found.'), findsOneWidget);
-    expect(find.byKey(const Key('submit_viewing_button')), findsNothing);
   });
 }

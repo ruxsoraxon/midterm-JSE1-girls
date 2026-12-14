@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -35,6 +36,34 @@ class _SignedInSessionNotifier extends AuthSessionNotifier {
 }
 
 void main() {
+  test('default phone dialer launches tel links externally', () async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return true;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final launched = await container.read(phoneDialerProvider)(
+      Uri(scheme: 'tel', path: '+998901112233'),
+    );
+
+    expect(launched, isTrue);
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'launch');
+    expect(
+      (calls.single.arguments as Map<dynamic, dynamic>)['url'],
+      'tel:+998901112233',
+    );
+  });
+
   group('Issue #30 — Saved listings persistence', () {
     test('LocalSavedListingsRepository persists per account across restarts', () async {
       SharedPreferences.setMockInitialValues({});

@@ -18,7 +18,6 @@ import 'saved/saved_listings_screen.dart';
 import 'search_results/search_results_screen.dart';
 import 'search_results/sort_results_screen.dart';
 import 'welcome_screen.dart';
-import 'viewing_requests/viewing_request_form_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
 
 class App extends StatelessWidget {
@@ -87,7 +86,7 @@ class App extends StatelessWidget {
         path: '/listings/:id/viewing-request',
         name: 'viewing-request-form',
         builder: (context, state) =>
-            ViewingRequestFormScreen(listingId: state.pathParameters['id']!),
+            ContactLandlordScreen(listingId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/listings/:id/contact',

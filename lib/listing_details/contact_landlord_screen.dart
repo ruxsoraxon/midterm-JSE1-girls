@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/auth_providers.dart';
 import '../data/contact_repository.dart';
@@ -12,13 +13,8 @@ import '../viewing_requests/viewing_request_validators.dart';
 
 /// Injectable dialer callback so widget tests can assert `tel:` actions cleanly.
 final phoneDialerProvider = Provider<Future<bool> Function(Uri)>((ref) {
-  return (Uri telUri) async {
-    await SystemChannels.platform.invokeMethod<void>(
-      'Clipboard.setData',
-      <String, dynamic>{'text': telUri.path},
-    );
-    return true;
-  };
+  return (Uri telUri) =>
+      launchUrl(telUri, mode: LaunchMode.externalApplication);
 });
 
 final _landlordContactProvider =
@@ -60,13 +56,18 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
   Future<void> _callLandlord(String phone) async {
     final sanitized = phone.replaceAll(RegExp(r'[^\d+]'), '');
     final uri = Uri(scheme: 'tel', path: sanitized);
-    final launched = await ref.read(phoneDialerProvider)(uri);
+    bool launched;
+    try {
+      launched = await ref.read(phoneDialerProvider)(uri);
+    } on PlatformException {
+      launched = false;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           launched
-              ? 'Ready to call $phone'
+              ? 'Opening dialer for $phone'
               : 'Could not open dialer for $phone',
         ),
       ),
@@ -97,10 +98,7 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
     }
   }
 
-  Future<void> _submitViewingRequest(
-    Listing listing,
-    String profilePhone,
-  ) async {
+  Future<void> _submitViewingRequest(Listing listing) async {
     final form = _viewingFormKey.currentState;
     if (form == null || !form.validate()) return;
     final session = ref.read(authSessionProvider);
@@ -113,17 +111,11 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
           .submitViewingRequest(
             session: session,
             listingId: listing.id,
-            preferredTime: _timeController.text,
-          );
-      ref
-          .read(viewingRequestsProvider.notifier)
-          .add(
-            listingId: listing.id,
             landlordId: listing.landlordId,
             studentName: _nameController.text,
-            phone: profilePhone,
             preferredTime: _timeController.text,
           );
+      ref.invalidate(viewingRequestsProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Viewing request sent for "${listing.title}".')),
@@ -360,7 +352,7 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
                       key: const Key('contact_submit_viewing_button'),
                       onPressed: _submittingRequest
                           ? null
-                          : () => _submitViewingRequest(listing, profilePhone),
+                          : () => _submitViewingRequest(listing),
                       child: const Text('Send viewing request'),
                     ),
                   ],
