@@ -1,0 +1,2 @@
+0 apartment
+1 unrelated
