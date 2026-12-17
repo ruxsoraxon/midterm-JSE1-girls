@@ -158,6 +158,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       onChanged: (value) => ref
                           .read(exploreQueryProvider.notifier)
                           .setQuery(value),
+                      onSubmitted: (_) => context.pushNamed('search-results'),
                     ),
                   ),
                   // Filter section: label, the one "Clear filters" action,
@@ -242,6 +243,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   .select(selected ? option : null),
                             ),
                         ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('explore_see_results_button'),
+                        onPressed: () => context.pushNamed('search-results'),
+                        icon: const Icon(Icons.manage_search),
+                        label: const Text('Sort the results'),
                       ),
                     ),
                   ),

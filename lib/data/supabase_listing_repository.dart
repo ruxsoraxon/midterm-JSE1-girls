@@ -45,6 +45,17 @@ class SupabaseRestClient {
   final http.Client _client;
   final String? _accessToken;
 
+  String get _baseUrl => _config.url.endsWith('/')
+      ? _config.url.substring(0, _config.url.length - 1)
+      : _config.url;
+
+  Map<String, String> get _headers => {
+    'apikey': _config.publishableKey,
+    'Authorization': 'Bearer ${_accessToken ?? _config.publishableKey}',
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+  };
+
   Future<List<Map<String, dynamic>>> select(
     String relation, {
     required String columns,
@@ -82,6 +93,73 @@ class SupabaseRestClient {
           return row;
         })
         .toList(growable: false);
+  }
+
+  Future<void> insert(
+    String relation, {
+    required Map<String, dynamic> values,
+    bool ignoreDuplicates = false,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/rest/v1/$relation');
+    final response = await _client.post(
+      uri,
+      headers: {
+        ..._headers,
+        'Prefer': ignoreDuplicates
+            ? 'resolution=ignore-duplicates,return=minimal'
+            : 'return=minimal',
+      },
+      body: jsonEncode(values),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SupabaseRestException(response.statusCode, response.body);
+    }
+  }
+
+  Future<void> delete(
+    String relation, {
+    required Map<String, String> filters,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/rest/v1/$relation')
+        .replace(queryParameters: filters);
+    final response = await _client.delete(uri, headers: _headers);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SupabaseRestException(response.statusCode, response.body);
+    }
+  }
+
+  Future<void> update(
+    String relation, {
+    required Map<String, String> filters,
+    required Map<String, dynamic> values,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/rest/v1/$relation')
+        .replace(queryParameters: filters);
+    final response = await _client.patch(
+      uri,
+      headers: {..._headers, 'Prefer': 'return=minimal'},
+      body: jsonEncode(values),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SupabaseRestException(response.statusCode, response.body);
+    }
+  }
+
+  Future<dynamic> rpc(
+    String functionName, {
+    Map<String, dynamic> params = const {},
+  }) async {
+    final uri = Uri.parse('$_baseUrl/rest/v1/rpc/$functionName');
+    final response = await _client.post(
+      uri,
+      headers: _headers,
+      body: jsonEncode(params),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SupabaseRestException(response.statusCode, response.body);
+    }
+    if (response.body.isEmpty) return null;
+    return jsonDecode(response.body);
   }
 
   void close() => _client.close();

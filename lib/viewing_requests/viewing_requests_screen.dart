@@ -17,16 +17,31 @@ class ViewingRequestsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('My viewing requests')),
       body: SafeArea(
         top: false,
-        child: requests.isEmpty
-            ? const _EmptyRequests()
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: requests.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 12),
-                itemBuilder: (context, index) =>
-                    _RequestCard(request: requests[index]),
-              ),
+        child: requests.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Could not load your viewing requests.'),
+                TextButton(
+                  onPressed: () => ref.invalidate(viewingRequestsProvider),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (items) => items.isEmpty
+              ? const _EmptyRequests()
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) =>
+                      _RequestCard(request: items[index]),
+                ),
+        ),
       ),
     );
   }
@@ -81,9 +96,7 @@ class _RequestCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final listing = ref
-        .watch(listingRepositoryProvider)
-        .getListingById(request.listingId);
+    final listingState = ref.watch(loadListingByIdProvider(request.listingId));
 
     return Card(
       child: Padding(
@@ -91,26 +104,40 @@ class _RequestCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              listing?.title ?? 'Listing no longer available',
-              style: theme.textTheme.titleMedium,
-            ),
-            if (listing != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                '${listing.district} · ${listing.address}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            listingState.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, stackTrace) => Text(
+                'Could not load the listing for this request.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
                 ),
               ),
-            ],
+              data: (listing) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    listing?.title ?? 'Listing no longer available',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (listing != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${listing.district} · ${listing.address}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
             const SizedBox(height: 12),
             Text('Preferred time: ${request.preferredTime}'),
             const SizedBox(height: 4),
             Text('Name: ${request.studentName}'),
             const SizedBox(height: 4),
             Text('Phone: ${request.phone}'),
-            if (listing != null) ...[
+            if (listingState case AsyncData(value: final listing?)) ...[
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,

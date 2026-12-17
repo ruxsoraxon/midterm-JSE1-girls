@@ -2,24 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_theme.dart';
+import 'auth/role_selection_screen.dart';
+import 'auth/sign_in_screen.dart';
+import 'auth/sign_up_screen.dart';
 import 'explore/explore_screen.dart';
+import 'landlord_dashboard/draft_details_screen.dart';
+import 'landlord_dashboard/landlord_dashboard_screen.dart';
+import 'landlord_dashboard/location_screen.dart';
+import 'landlord_dashboard/my_listings_screen.dart';
+import 'landlord_dashboard/rent_amenities_screen.dart';
 import 'landlord_profile/landlord_profile_screen.dart';
+import 'listing_details/contact_landlord_screen.dart';
 import 'listing_details/listing_details_screen.dart';
 import 'listing_form/create_listing_form_screen.dart';
 import 'listing_form/listing_form_data.dart';
 import 'listing_form/listing_preview_screen.dart';
+import 'models/listing.dart';
+import 'saved/compare_listings_screen.dart';
 import 'saved/saved_listings_screen.dart';
-import 'welcome_screen.dart';
-import 'viewing_requests/viewing_request_form_screen.dart';
+import 'search_results/search_results_screen.dart';
+import 'search_results/sort_results_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
-import 'auth/role_selection_screen.dart';
-import 'auth/sign_in_screen.dart';
-import 'auth/sign_up_screen.dart';
-import 'landlord_dashboard/landlord_dashboard_screen.dart';
-import 'landlord_dashboard/my_listings_screen.dart';
-import 'landlord_dashboard/draft_details_screen.dart';
-import 'landlord_dashboard/location_screen.dart';
-import 'landlord_dashboard/rent_amenities_screen.dart';
+import 'welcome_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -43,9 +47,28 @@ class App extends StatelessWidget {
         builder: (context, state) => const ExploreScreen(),
       ),
       GoRoute(
+        path: '/explore/results',
+        name: 'search-results',
+        builder: (context, state) => const SearchResultsScreen(),
+      ),
+      GoRoute(
+        path: '/explore/results/sort',
+        name: 'sort-results',
+        builder: (context, state) => const SortResultsScreen(),
+      ),
+      GoRoute(
         path: '/saved',
         name: 'saved',
         builder: (context, state) => const SavedListingsScreen(),
+      ),
+      GoRoute(
+        path: '/saved/compare',
+        name: 'compare-listings',
+        builder: (context, state) => CompareListingsScreen(
+          listings: state.extra is List<Listing>
+              ? state.extra! as List<Listing>
+              : const <Listing>[],
+        ),
       ),
       GoRoute(
         path: '/listings/new',
@@ -68,7 +91,13 @@ class App extends StatelessWidget {
         path: '/listings/:id/viewing-request',
         name: 'viewing-request-form',
         builder: (context, state) =>
-            ViewingRequestFormScreen(listingId: state.pathParameters['id']!),
+            ContactLandlordScreen(listingId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/listings/:id/contact',
+        name: 'contact-landlord',
+        builder: (context, state) =>
+            ContactLandlordScreen(listingId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/viewing-requests',

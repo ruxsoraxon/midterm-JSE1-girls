@@ -8,6 +8,7 @@ Application source code.
 - `formatters.dart` contains shared display formatting such as UZS rent.
 - `welcome_screen.dart` is the initial screen.
 - `listing_details/` reads one listing by route ID and links to its landlord.
+- `search_results/` is the search-results screen and the sort / campus screen.
 - `listing_form/` holds the validated "Post a room" form, its rent parser, validators and submission data class.
 - `landlord_dashboard/` holds the landlord side of the app: the shared listing draft, its validation rules, the Uzbekistan phone rule, the listings repository, and the dashboard and My listings screens.
 
