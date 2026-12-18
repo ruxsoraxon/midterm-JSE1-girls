@@ -1,33 +1,34 @@
 # `lib/viewing_requests/`
 
-Lets a student ask a landlord to show a room in person, and keeps those
-requests for the current session.
+Lets a signed-in student request a room viewing and review submitted requests.
 
 ## Responsibility
-Collects the student's contact details and preferred time for one listing,
-validates them, stores the request in memory, and shows the student's requests.
-Requests are not saved across restarts and are not sent to a server.
+
+The contact screen validates the student's name and preferred time, reuses the
+phone number saved to the student's profile, and submits the request through
+`ContactRepository`. Supabase mode stores requests in `public.viewing_requests`
+and reloads them for the signed-in student; sample mode keeps them in memory.
 
 ## Files
-- `viewing_request.dart`: the request model. It stores the shared listing ID and
-  landlord ID, not the whole listing.
-- `viewing_request_validators.dart`: required-field and phone-number rules.
-- `viewing_request_providers.dart`: Riverpod notifier that holds the request
-  list, newest first.
-- `viewing_request_form_screen.dart`: the form opened from a listing.
-- `viewing_requests_screen.dart`: the request list and its empty state.
+
+- `viewing_request.dart`: the request model.
+- `viewing_request_providers.dart`: loads the current student's requests.
+- `viewing_requests_screen.dart`: renders loading, error, empty, and request-list
+  states.
+- `viewing_request_validators.dart`: name, phone, and preferred-time rules.
 
 ## Main flow
+
 1. On a listing's details screen, the student taps "Request a viewing".
-2. GoRouter opens `/listings/:id/viewing-request` with the listing ID.
-3. The form looks up the listing and validates name, phone and preferred time.
-4. A valid submission adds a request to `viewingRequestsProvider`, shows a
-   confirmation and opens `/viewing-requests`.
-5. The list shows each request with its listing, looked up by listing ID.
-   With no requests it explains how to make one.
+2. The contact screen opens with the listing ID and requires sign-in.
+3. The student submits a valid name, profile phone, and preferred time.
+4. The request is saved remotely in Supabase mode, then the app opens
+   `/viewing-requests`.
+5. That screen reloads requests from the database, so they remain visible after
+   the app restarts.
 
 ## Dependencies
-- Uses: `lib/data/listing_repository.dart`, `lib/models/listing.dart`,
-  Riverpod and GoRouter.
-- Used by: routes in `lib/app.dart`, the button in `lib/listing_details/`, and
-  the app-bar action in `lib/explore/`.
+
+- Uses: `lib/data/contact_repository.dart`, `lib/data/listing_repository.dart`,
+  and `lib/listing_details/contact_landlord_screen.dart`.
+- Used by: routes in `lib/app.dart` and the listing-details action.

@@ -6,6 +6,7 @@ import 'app.dart';
 import 'auth/auth_providers.dart';
 import 'auth/shared_preferences_session_store.dart';
 import 'data/supabase_listing_repository.dart';
+import 'saved/saved_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,7 @@ Future<void> main() async {
       sessionStoreProvider.overrideWithValue(
         SharedPreferencesSessionStore(preferences),
       ),
+      sharedPreferencesProvider.overrideWithValue(preferences),
     ],
   );
   // Sign the person back in before the first screen is drawn, so Welcome never
