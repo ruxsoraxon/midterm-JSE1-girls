@@ -79,6 +79,168 @@ values
     '2026-12-07T12:00:00Z'
   ),
   (
+    '40000000-0000-0000-0000-000000000003',
+    '30000000-0000-0000-0000-000000000001',
+    'Bright Room by a Quiet Courtyard',
+    'A furnished private room with study space and shared laundry.',
+    'Mirzo-Ulugbek',
+    'Sample address, Tashkent',
+    1800000,
+    1,
+    'Private Room',
+    array['Wi-Fi', 'Study Desk', 'Washing Machine'],
+    true,
+    true,
+    41.3412,
+    69.3361,
+    'girls',
+    '2026-12-05T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000004',
+    '30000000-0000-0000-0000-000000000001',
+    'Shared Flat Near Chilonzor Metro',
+    'A simple shared flat with transit and grocery shops nearby.',
+    'Chilonzor',
+    'Sample address, Tashkent',
+    2200000,
+    2,
+    'Shared Room',
+    array['Wi-Fi', 'Heating'],
+    true,
+    true,
+    41.2790,
+    69.2020,
+    'students_welcome',
+    '2026-12-09T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000005',
+    '30000000-0000-0000-0000-000000000001',
+    'Sunlit Apartment in Yakkasaray',
+    'A two-room sample apartment with a bright living area.',
+    'Yakkasaray',
+    'Sample address, Tashkent',
+    5200000,
+    2,
+    'Apartment',
+    array['Wi-Fi', 'Air Conditioning', 'Balcony'],
+    true,
+    true,
+    41.2850,
+    69.2520,
+    'boys',
+    '2026-12-10T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000006',
+    '30000000-0000-0000-0000-000000000001',
+    'Compact Apartment in Mirobod',
+    'A compact apartment with clear sample rent and amenity details.',
+    'Mirobod',
+    'Sample address, Tashkent',
+    3900000,
+    1,
+    'Apartment',
+    array['Wi-Fi', 'Washing Machine'],
+    true,
+    true,
+    41.2940,
+    69.2770,
+    'students_welcome',
+    '2026-12-11T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000007',
+    '30000000-0000-0000-0000-000000000001',
+    'Furnished Room in Yunusobod',
+    'A furnished room with a study desk and heating.',
+    'Yunusobod',
+    'Sample address, Tashkent',
+    2900000,
+    1,
+    'Private Room',
+    array['Wi-Fi', 'Study Desk', 'Heating'],
+    true,
+    true,
+    41.3490,
+    69.3100,
+    'girls',
+    '2026-12-12T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000008',
+    '30000000-0000-0000-0000-000000000001',
+    'Student Share in Olmazor',
+    'An affordable shared room for a student budget.',
+    'Olmazor',
+    'Sample address, Tashkent',
+    1600000,
+    3,
+    'Shared Room',
+    array['Wi-Fi', 'Heating'],
+    true,
+    true,
+    41.3500,
+    69.2100,
+    'students_welcome',
+    '2026-12-08T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000009',
+    '30000000-0000-0000-0000-000000000001',
+    'Quiet Private Room in Shaykhantahur',
+    'A quiet sample room with a desk and shared kitchen.',
+    'Shaykhantahur',
+    'Sample address, Tashkent',
+    3100000,
+    1,
+    'Private Room',
+    array['Wi-Fi', 'Study Desk'],
+    true,
+    true,
+    41.3250,
+    69.2400,
+    'boys',
+    '2026-12-06T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000010',
+    '30000000-0000-0000-0000-000000000001',
+    'Affordable Apartment in Uchtepa',
+    'A basic apartment sample with a low monthly rent.',
+    'Uchtepa',
+    'Sample address, Tashkent',
+    1450000,
+    2,
+    'Apartment',
+    array['Heating'],
+    true,
+    true,
+    41.2780,
+    69.1800,
+    'girls',
+    '2026-12-04T12:00:00Z'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000011',
+    '30000000-0000-0000-0000-000000000001',
+    'Unavailable Sample Listing',
+    'An unavailable listing fixture that should not appear publicly.',
+    'Mirzo-Ulugbek',
+    'Sample address, Tashkent',
+    2600000,
+    1,
+    'Private Room',
+    array['Wi-Fi'],
+    false,
+    true,
+    41.3350,
+    69.3300,
+    'students_welcome',
+    '2026-12-03T12:00:00Z'
+  ),
+  (
     '40000000-0000-0000-0000-000000000002',
     '30000000-0000-0000-0000-000000000001',
     'Unpublished sample listing',
@@ -112,56 +274,3 @@ set landlord_id = excluded.landlord_id,
     longitude = excluded.longitude,
     audience = excluded.audience,
     created_at = excluded.created_at;
-
-insert into public.universities (id, name, source_url)
-values
-  (
-    '10000000-0000-0000-0000-000000000001',
-    'Westminster International University in Tashkent',
-    'https://wiut.uz/contact-us'
-  ),
-  (
-    '10000000-0000-0000-0000-000000000002',
-    'Tashkent University of Information Technologies named after Muhammad al-Khwarizmi',
-    'https://tuit.uz/contact'
-  )
-on conflict (id) do update
-set name = excluded.name, source_url = excluded.source_url;
-
-insert into public.university_campuses (
-  id, university_id, name, address, latitude, longitude,
-  coordinate_source_url, verified_at
-)
-values
-  (
-    '20000000-0000-0000-0000-000000000001',
-    '10000000-0000-0000-0000-000000000001',
-    'Main campus',
-    '12 Istiqbol Street, Tashkent',
-    41.3066075,
-    69.2818177,
-    'https://www.openstreetmap.org/relation/1752810',
-    '2026-12-07'
-  ),
-  (
-    '20000000-0000-0000-0000-000000000002',
-    '10000000-0000-0000-0000-000000000002',
-    'Main campus',
-    '108 Amir Temur Avenue, Tashkent',
-    41.3407064,
-    69.2878405,
-    'https://www.openstreetmap.org/way/98817542',
-    '2026-12-07'
-  )
-on conflict (id) do update
-set university_id = excluded.university_id,
-    name = excluded.name,
-    address = excluded.address,
-    latitude = excluded.latitude,
-    longitude = excluded.longitude,
-    coordinate_source_url = excluded.coordinate_source_url,
-    verified_at = excluded.verified_at;
-
--- These two campuses have official address sources and mapped OpenStreetMap
--- campus points. Review attribution and the supported-campus list before
--- adding more seed records.

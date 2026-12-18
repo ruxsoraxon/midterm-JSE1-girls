@@ -125,6 +125,34 @@ void main() {
       },
     );
 
+    test(
+      'sample campus catalog includes the full supported university union',
+      () {
+        final campuses = ListingRepository.sampleCampuses;
+
+        expect(campuses, hasLength(11));
+        expect(campuses.map((campus) => campus.universityName).toSet(), {
+          'Westminster International University in Tashkent',
+          'Tashkent University of Information Technologies named after Muhammad al-Khwarizmi',
+          'New Uzbekistan University',
+          'Inha University in Tashkent',
+          'Turin Polytechnic University in Tashkent',
+          'National University of Uzbekistan',
+          'Tashkent State University of Economics',
+          'Tashkent State University of Law',
+          'University of World Economy and Diplomacy',
+          'Central Asian University in Tashkent',
+          'Islom Karimov Tashkent State Technical University',
+        });
+        expect(campuses.map((campus) => campus.id).toSet(), hasLength(11));
+        for (final campus in campuses) {
+          expect(campus.address, isNotEmpty, reason: campus.universityName);
+          expect(campus.latitude, inInclusiveRange(41, 42));
+          expect(campus.longitude, inInclusiveRange(69, 70));
+        }
+      },
+    );
+
     test('looks up listings and landlords by ID and filters correctly', () {
       final first = repository.getListingById('listing_1');
       expect(first, isNotNull);
