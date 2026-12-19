@@ -59,7 +59,9 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
           .read(authSessionProvider.notifier)
           .selectRole(
             role: role,
-            phone: role == UserRole.landlord ? _phoneController.text : null,
+            phone: role == UserRole.landlord
+                ? AuthValidators.normalizePhone(_phoneController.text)
+                : null,
           );
       if (!mounted) {
         return;
