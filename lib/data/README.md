@@ -3,7 +3,8 @@
 Repository and backend-access code shared by app features.
 
 - `listing_repository.dart` contains the in-memory sample repository used by
-  widget tests and the explicitly selected sample-data mode.
+  widget tests and the explicitly selected sample-data mode, including the
+  campus catalog mirrored by the shared Supabase migration.
 - `listing_sort.dart` contains the result sorting (newest, rent low to high,
   rent high to low, nearest), the alphabetical campus order and the
   straight-line distance to a campus. It is plain Dart with no widgets.

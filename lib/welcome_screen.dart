@@ -138,6 +138,15 @@ class WelcomeScreen extends ConsumerWidget {
       return [
         wide(
           FilledButton.icon(
+            key: const Key('welcome_dashboard_button'),
+            onPressed: () => context.pushNamed('landlord-dashboard'),
+            icon: const Icon(Icons.dashboard_outlined),
+            label: const Text('Landlord dashboard'),
+          ),
+        ),
+        gap,
+        wide(
+          FilledButton.icon(
             key: const Key('welcome_post_room_button'),
             onPressed: () => context.pushNamed('create-listing'),
             icon: const Icon(Icons.add_home_outlined),

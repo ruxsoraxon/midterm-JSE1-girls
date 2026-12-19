@@ -42,10 +42,14 @@ not automatically loaded by Flutter.
 ## Schema and data
 
 - `migrations/` is the canonical schema history.
+- `20261213130100_tashkent_campus_catalog.sql` adds the union of the campus
+  catalogs already used by the app, the original seed, the reviewed campus
+  SQL, and the supported-institution list. It is shared reference data applied
+  through migrations, not local-only test data.
 - `seed.sql` adds non-login sample Auth identities, landlord/student profiles,
-  published and unpublished listings, and the reviewed starter campuses with
-  official address and OpenStreetMap coordinate sources. These fixtures are
-  for local development only and are not user credentials.
+  and varied published, unavailable, and unpublished listings for local
+  development. It is not deployed to the hosted project and its credentials
+  must not be used to sign in.
 - Users choose student or landlord themselves; there is no approval step, and
   students judge landlords by the trust badge (active posting count). Landlord
   profiles require a phone number, stored as unverified contact info.
@@ -55,6 +59,8 @@ not automatically loaded by Flutter.
 - OpenStreetMap coordinates are approximate points. Retain the source links
   and OSM attribution; review ODbL obligations before redistributing derived
   data.
+- The in-memory sample-mode campus catalog mirrors the migration. Keep the two
+  lists aligned when changing supported campuses.
 
 ## Access and testing
 
