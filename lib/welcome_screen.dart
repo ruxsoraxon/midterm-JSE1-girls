@@ -119,6 +119,15 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
 
+    final settings = wide(
+      OutlinedButton.icon(
+        key: const Key('welcome_account_settings_button'),
+        onPressed: () => context.pushNamed('account-settings'),
+        icon: const Icon(Icons.manage_accounts_outlined),
+        label: const Text('Account settings'),
+      ),
+    );
+
     if (!session.roleSelected) {
       return [
         wide(
@@ -166,6 +175,8 @@ class WelcomeScreen extends ConsumerWidget {
           ),
         ),
         gap,
+        settings,
+        gap,
         signOut,
       ];
     }
@@ -187,6 +198,8 @@ class WelcomeScreen extends ConsumerWidget {
           label: const Text('My viewing requests'),
         ),
       ),
+      gap,
+      settings,
       gap,
       signOut,
     ];
