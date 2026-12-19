@@ -26,6 +26,7 @@ import 'viewing_requests/viewing_requests_screen.dart';
 import 'welcome_screen.dart';
 import 'auth/forgot_password_screen.dart';
 import 'account/profile_setup_screen.dart';
+import 'account/account_settings_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -138,6 +139,11 @@ class App extends StatelessWidget {
         path: '/profile-setup',
         name: 'profile-setup',
         builder: (context, state) => const ProfileSetupScreen(),
+      ),
+      GoRoute(
+        path: '/account',
+        name: 'account-settings',
+        builder: (context, state) => const AccountSettingsScreen(),
       ),
       GoRoute(
         path: '/role-selection',
