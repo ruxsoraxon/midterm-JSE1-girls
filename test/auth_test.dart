@@ -258,6 +258,7 @@ void main() {
       await _tap(tester, 'role_student_card');
       expect(find.byKey(const Key('role_phone_field')), findsNothing);
       await _tap(tester, 'role_continue_button');
+      await _tap(tester, 'profile_setup_continue_button');
 
       expect(find.text('Explore rooms'), findsOneWidget);
     });
@@ -278,7 +279,7 @@ void main() {
 
       await _enter(tester, 'role_phone_field', '90 123 45 67');
       await _tap(tester, 'role_continue_button');
-
+      await _tap(tester, 'profile_setup_continue_button');
       expect(find.text('Landlord profile'), findsOneWidget);
       expect(find.byKey(const Key('new_landlord_welcome')), findsOneWidget);
       expect(service.phoneFor('aziza@example.com'), '+998901234567');
@@ -515,7 +516,7 @@ void main() {
       await _tap(tester, 'role_landlord_card');
       await _enter(tester, 'role_phone_field', '90 123 45 67');
       await _tap(tester, 'role_continue_button');
-
+      await _tap(tester, 'profile_setup_continue_button');
       expect(find.byKey(const Key('new_landlord_welcome')), findsOneWidget);
     },
   );

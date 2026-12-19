@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import 'auth_messages.dart';
 import 'auth_models.dart';
-import 'auth_navigation.dart';
 import 'auth_providers.dart';
 import 'auth_validators.dart';
 
@@ -55,7 +54,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
       _errorMessage = null;
     });
     try {
-      final session = await ref
+      await ref
           .read(authSessionProvider.notifier)
           .selectRole(
             role: role,
@@ -66,7 +65,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
       if (!mounted) {
         return;
       }
-      goToEntryFor(context, session);
+      context.goNamed('profile-setup');
     } on AuthFailure catch (failure) {
       if (!mounted) {
         return;

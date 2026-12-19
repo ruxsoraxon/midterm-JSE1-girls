@@ -25,6 +25,7 @@ import 'search_results/sort_results_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
 import 'welcome_screen.dart';
 import 'auth/forgot_password_screen.dart';
+import 'account/profile_setup_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -132,6 +133,11 @@ class App extends StatelessWidget {
         name: 'forgot-password',
         builder: (context, state) =>
             ForgotPasswordScreen(initialEmail: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/profile-setup',
+        name: 'profile-setup',
+        builder: (context, state) => const ProfileSetupScreen(),
       ),
       GoRoute(
         path: '/role-selection',
