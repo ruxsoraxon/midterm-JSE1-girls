@@ -6,6 +6,8 @@ import 'package:real_landlords_for_students/auth/auth_models.dart';
 import 'package:real_landlords_for_students/auth/auth_providers.dart';
 import 'package:real_landlords_for_students/auth/fake_auth_service.dart';
 import 'package:real_landlords_for_students/data/contact_repository.dart';
+import 'package:real_landlords_for_students/auth/auth_validators.dart';
+import 'package:real_landlords_for_students/landlord_dashboard/uz_phone.dart';
 
 void main() {
   group('AccountValidators', () {
@@ -123,4 +125,25 @@ void main() {
       );
     },
   );
+
+  test('the landlord dashboard phone helper follows the shared rule', () {
+    const inputs = [
+      '+998 90 123 45 67',
+      '998901234567',
+      '00998 90 123 45 67',
+      '90.123.45.67',
+      '8 90 123 45 67',
+      '+90 532 123 45 67',
+      '12345678',
+      'abc',
+      '',
+    ];
+    for (final input in inputs) {
+      expect(
+        UzbekPhone.normalize(input),
+        AuthValidators.normalizePhone(input),
+        reason: input,
+      );
+    }
+  });
 }
