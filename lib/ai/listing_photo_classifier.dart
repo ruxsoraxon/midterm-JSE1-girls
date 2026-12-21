@@ -71,6 +71,7 @@ class TeachableListingPhotoClassifier implements ListingPhotoClassifier {
     if (_closed) {
       throw StateError('The photo classifier is closed.');
     }
+    await initializeWeb();
     final interpreter = await Interpreter.fromAsset(modelAsset);
     IsolateInterpreter? runner;
     try {
