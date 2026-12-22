@@ -162,4 +162,16 @@ void main() {
 
     expect(find.text('Welcome back'), findsOneWidget);
   });
+
+  testWidgets('the form starts at the top of a tall screen', (tester) async {
+    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final container = await _signedIn(FakeAuthService());
+    await _pump(tester, container, '/profile-setup');
+
+    final top = tester.getTopLeft(find.text('What should we call you?'));
+    expect(top.dy, lessThan(150));
+  });
 }

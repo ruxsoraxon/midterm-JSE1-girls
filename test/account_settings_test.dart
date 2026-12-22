@@ -98,6 +98,20 @@ void main() {
 
       expect(find.textContaining('Not verified'), findsOneWidget);
     });
+
+    testWidgets('the form starts at the top of a tall screen', (tester) async {
+      tester.view.physicalSize = const Size(400, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final container = await _signedIn(FakeAuthService());
+      await _pump(tester, container);
+
+      final top = tester.getTopLeft(
+        find.byKey(const Key('settings_email_value')),
+      );
+      expect(top.dy, lessThan(150));
+    });
   });
 
   group('validation', () {
