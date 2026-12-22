@@ -233,8 +233,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                     helperText: _isLandlord
                         ? 'Not verified. Students see it only when they '
                               'contact you.'
-                        : 'Optional. Not verified. Shared only when you '
-                              'contact a landlord.',
+                        : 'Optional. Not verified and not shown publicly. '
+                              'It is needed to request a viewing.',
                     helperMaxLines: 3,
                   ),
                   validator: (value) => AccountValidators.validatePhone(
