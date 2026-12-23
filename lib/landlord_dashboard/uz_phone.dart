@@ -1,32 +1,14 @@
+import '../auth/auth_validators.dart';
+
+/// Phone helpers for the landlord flow. The rule itself lives in
+/// [AuthValidators.normalizePhone], so every phone entry point in the app
+/// accepts exactly the same Uzbekistan formats.
 class UzbekPhone {
   const UzbekPhone._();
 
-  static final RegExp _separators = RegExp(r'[\s\-()]');
-  static final RegExp _nationalNumber = RegExp(r'^[1-9]\d{8}$');
-
-  static String? normalize(String? input) {
-    final cleaned = (input ?? '').replaceAll(_separators, '');
-    if (cleaned.isEmpty) {
-      return null;
-    }
-
-    final String national;
-    if (cleaned.startsWith('+')) {
-      if (!cleaned.startsWith('+998')) {
-        return null;
-      }
-      national = cleaned.substring(4);
-    } else if (cleaned.length == 12 && cleaned.startsWith('998')) {
-      national = cleaned.substring(3);
-    } else {
-      national = cleaned;
-    }
-
-    if (!_nationalNumber.hasMatch(national)) {
-      return null;
-    }
-    return '+998$national';
-  }
+  /// Returns +998 and nine digits, or null for an unsupported number.
+  static String? normalize(String? input) =>
+      AuthValidators.normalizePhone(input);
 
   static String format(String normalized) {
     if (normalized.length != 13 || !normalized.startsWith('+998')) {

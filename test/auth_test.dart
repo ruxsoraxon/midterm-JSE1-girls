@@ -65,10 +65,43 @@ void main() {
       );
     });
 
-    test('phone is only checked when asked and rejects letters', () {
-      expect(AuthValidators.validatePhone(''), isNotNull);
-      expect(AuthValidators.validatePhone('abc'), isNotNull);
-      expect(AuthValidators.validatePhone('+998 90 123 45 67'), isNull);
+    test('accepts Uzbekistan phone formats and normalizes them', () {
+      const inputs = [
+        '+998 90 123 45 67',
+        '+998901234567',
+        '998 90 123 45 67',
+        '998901234567',
+        '00998 90 123 45 67',
+        '90 123 45 67',
+        '901234567',
+        '(90) 123-45-67',
+        '+998 (90) 123-45-67',
+      ];
+      for (final input in inputs) {
+        expect(AuthValidators.validatePhone(input), isNull, reason: input);
+        expect(
+          AuthValidators.normalizePhone(input),
+          '+998901234567',
+          reason: input,
+        );
+      }
+    });
+
+    test('rejects numbers that are not supported Uzbekistan numbers', () {
+      const inputs = [
+        '',
+        'abc',
+        '12345',
+        '+90 532 123 45 67',
+        '+998 90 123 45',
+        '+998 90 123 45 678',
+        '8 90 123 45 67',
+        '090 123 45 67',
+        '+998 10 123 45 67',
+      ];
+      for (final input in inputs) {
+        expect(AuthValidators.validatePhone(input), isNotNull, reason: input);
+      }
     });
   });
 
@@ -225,6 +258,7 @@ void main() {
       await _tap(tester, 'role_student_card');
       expect(find.byKey(const Key('role_phone_field')), findsNothing);
       await _tap(tester, 'role_continue_button');
+      await _tap(tester, 'profile_setup_continue_button');
 
       expect(find.text('Explore rooms'), findsOneWidget);
     });
@@ -243,12 +277,12 @@ void main() {
         findsOneWidget,
       );
 
-      await _enter(tester, 'role_phone_field', '+998 90 123 45 67');
+      await _enter(tester, 'role_phone_field', '90 123 45 67');
       await _tap(tester, 'role_continue_button');
-
+      await _tap(tester, 'profile_setup_continue_button');
       expect(find.text('Landlord profile'), findsOneWidget);
       expect(find.byKey(const Key('new_landlord_welcome')), findsOneWidget);
-      expect(service.phoneFor('aziza@example.com'), '+998 90 123 45 67');
+      expect(service.phoneFor('aziza@example.com'), '+998901234567');
     });
 
     testWidgets('shows a backend failure when saving the role fails', (
@@ -482,7 +516,7 @@ void main() {
       await _tap(tester, 'role_landlord_card');
       await _enter(tester, 'role_phone_field', '90 123 45 67');
       await _tap(tester, 'role_continue_button');
-
+      await _tap(tester, 'profile_setup_continue_button');
       expect(find.byKey(const Key('new_landlord_welcome')), findsOneWidget);
     },
   );
