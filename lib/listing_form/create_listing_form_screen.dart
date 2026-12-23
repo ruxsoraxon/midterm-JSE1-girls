@@ -53,7 +53,9 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
       if (mounted) {
         setState(() => _classifierLoaded = true);
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Listing photo classifier failed to load: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
         setState(() => _classifierLoaded = false);
       }
@@ -102,7 +104,9 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     final List<ListingPhoto> picked;
     try {
       picked = await _photoPicker.pickPhotos(limit: remaining);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Listing photo picker failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) {
         return;
       }
@@ -160,7 +164,9 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
           final ListingPhotoPrediction prediction;
           try {
             prediction = await _photoClassifier.classify(candidate.bytes);
-          } catch (_) {
+          } catch (error, stackTrace) {
+            debugPrint('Listing photo classification failed: $error');
+            debugPrintStack(stackTrace: stackTrace);
             if (!mounted) {
               return;
             }

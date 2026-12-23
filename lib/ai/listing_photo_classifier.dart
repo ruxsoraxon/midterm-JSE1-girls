@@ -116,7 +116,13 @@ class TeachableListingPhotoClassifier implements ListingPhotoClassifier {
 
     final input = await compute(_prepareInputTensor, bytes);
     final output = Float32List(labels.length);
-    await runner.run(input, output);
+    if (kIsWeb) {
+      final webOutput = [List<double>.filled(labels.length, 0)];
+      await runner.run(input, webOutput);
+      output.setAll(0, webOutput.single);
+    } else {
+      await runner.run(input, output);
+    }
 
     var topIndex = 0;
     for (var i = 0; i < labels.length; i++) {
