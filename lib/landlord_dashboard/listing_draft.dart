@@ -14,6 +14,7 @@ class ListingDraft {
     this.roomCount = 1,
     this.audience = ListingAudience.studentsWelcome,
     this.photos = const [],
+    this.uploadedPhotoUrls = const [],
     this.address = '',
     this.latitude,
     this.longitude,
@@ -31,6 +32,7 @@ class ListingDraft {
   final int roomCount;
   final ListingAudience audience;
   final List<ListingPhoto> photos;
+  final List<String> uploadedPhotoUrls;
   final String address;
   final double? latitude;
   final double? longitude;
@@ -55,6 +57,7 @@ class ListingDraft {
       propertyType: listing.propertyType,
       roomCount: listing.roomCount,
       audience: listing.forWhom,
+      uploadedPhotoUrls: List<String>.unmodifiable(listing.photoUrls),
       address: listing.address,
       latitude: listing.latitude,
       longitude: listing.longitude,
@@ -94,6 +97,7 @@ class ListingDraft {
     int? roomCount,
     ListingAudience? audience,
     List<ListingPhoto>? photos,
+    List<String>? uploadedPhotoUrls,
     String? address,
     double? latitude,
     double? longitude,
@@ -115,6 +119,7 @@ class ListingDraft {
       roomCount: roomCount ?? this.roomCount,
       audience: audience ?? this.audience,
       photos: photos ?? this.photos,
+      uploadedPhotoUrls: uploadedPhotoUrls ?? this.uploadedPhotoUrls,
       address: address ?? this.address,
       latitude: clearCoordinates ? null : (latitude ?? this.latitude),
       longitude: clearCoordinates ? null : (longitude ?? this.longitude),
@@ -199,6 +204,53 @@ class ListingDraftNotifier extends Notifier<ListingDraft> {
       isAvailable: isAvailable,
       contactPhone: contactPhone.trim(),
     );
+  }
+
+  void setUploadedPhotoUrls(List<String> urls) {
+    state = state.copyWith(
+      uploadedPhotoUrls: List<String>.unmodifiable(urls.take(maxListingPhotos)),
+    );
+  }
+
+  void addUploadedPhotoUrl(String url) {
+    if (state.uploadedPhotoUrls.length >= maxListingPhotos) {
+      return;
+    }
+    state = state.copyWith(
+      uploadedPhotoUrls: List<String>.unmodifiable([
+        ...state.uploadedPhotoUrls,
+        url,
+      ]),
+    );
+  }
+
+  void removeUploadedPhotoAt(int index) {
+    if (index < 0 || index >= state.uploadedPhotoUrls.length) {
+      return;
+    }
+    final next = [...state.uploadedPhotoUrls]..removeAt(index);
+    state = state.copyWith(uploadedPhotoUrls: List<String>.unmodifiable(next));
+  }
+
+  void reorderUploadedPhotos(int oldIndex, int newIndex) {
+    final current = state.uploadedPhotoUrls;
+    if (oldIndex < 0 ||
+        oldIndex >= current.length ||
+        newIndex < 0 ||
+        newIndex > current.length) {
+      return;
+    }
+    final next = [...current];
+    var target = newIndex;
+    if (oldIndex < target) {
+      target -= 1;
+    }
+    if (target < 0 || target >= next.length) {
+      return;
+    }
+    final item = next.removeAt(oldIndex);
+    next.insert(target, item);
+    state = state.copyWith(uploadedPhotoUrls: List<String>.unmodifiable(next));
   }
 
   void startNewDraft({String contactPhone = ''}) {

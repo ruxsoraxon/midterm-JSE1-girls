@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/auth_models.dart';
 import '../auth/auth_providers.dart';
+import '../data/listing_repository.dart';
 import 'landlord_listing_validators.dart';
 import 'landlord_listings_repository.dart';
 import 'landlord_only_screen.dart';
@@ -97,6 +98,9 @@ class _RentAmenitiesScreenState extends ConsumerState<RentAmenitiesScreen> {
           .read(landlordListingsServiceProvider)
           .saveListing(session: session, draft: draft, publish: true);
       ref.read(listingDraftProvider.notifier).clear();
+      ref.invalidate(myLandlordListingsProvider);
+      ref.invalidate(landlordContactPhoneProvider);
+      ref.invalidate(loadListingsProvider);
       if (!mounted) {
         return;
       }
