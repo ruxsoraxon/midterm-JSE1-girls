@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../landlord_dashboard/landlord_listings_repository.dart';
 import '../models/landlord.dart';
 import '../models/listing.dart';
 import 'listing_sort.dart';
@@ -348,6 +349,8 @@ final loadListingByIdProvider = FutureProvider.family<Listing?, String>((
 ) async {
   final remote = ref.watch(supabaseListingRepositoryProvider);
   if (remote != null) return remote.getListingById(id);
+  final override = ref.watch(localLandlordOverridesProvider).listingsById[id];
+  if (override != null) return override;
   return ref.watch(listingRepositoryProvider).getListingById(id);
 });
 

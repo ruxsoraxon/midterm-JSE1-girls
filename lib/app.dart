@@ -9,11 +9,13 @@ import 'explore/explore_screen.dart';
 import 'landlord_dashboard/draft_details_screen.dart';
 import 'landlord_dashboard/landlord_dashboard_screen.dart';
 import 'landlord_dashboard/location_screen.dart';
+import 'landlord_dashboard/manage_photos_screen.dart';
 import 'landlord_dashboard/my_listings_screen.dart';
 import 'landlord_dashboard/rent_amenities_screen.dart';
 import 'landlord_profile/landlord_profile_screen.dart';
 import 'listing_details/contact_landlord_screen.dart';
 import 'listing_details/listing_details_screen.dart';
+import 'listing_details/listing_gallery_screen.dart';
 import 'listing_form/create_listing_form_screen.dart';
 import 'listing_form/listing_form_data.dart';
 import 'listing_form/listing_preview_screen.dart';
@@ -81,11 +83,18 @@ class App extends StatelessWidget {
       GoRoute(
         path: '/listings/new/preview',
         name: 'listing-preview',
-        builder: (context, state) => ListingPreviewScreen(
-          data: state.extra is ListingFormData
-              ? state.extra! as ListingFormData
-              : null,
-        ),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is ListingPreviewArgs) {
+            return ListingPreviewScreen(
+              data: extra.data,
+              enablePublish: extra.enablePublish,
+            );
+          }
+          return ListingPreviewScreen(
+            data: extra is ListingFormData ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/listings/:id/viewing-request',
@@ -98,6 +107,12 @@ class App extends StatelessWidget {
         name: 'contact-landlord',
         builder: (context, state) =>
             ContactLandlordScreen(listingId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/listings/:id/gallery',
+        name: 'listing-gallery',
+        builder: (context, state) =>
+            ListingGalleryScreen(listingId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/viewing-requests',
@@ -155,6 +170,11 @@ class App extends StatelessWidget {
         path: '/dashboard/new/rent',
         name: 'draft-rent',
         builder: (context, state) => const RentAmenitiesScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/new/photos',
+        name: 'draft-photos',
+        builder: (context, state) => const ManagePhotosScreen(),
       ),
     ],
   );

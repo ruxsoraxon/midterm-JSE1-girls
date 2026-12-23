@@ -212,7 +212,7 @@ class SupabaseListingRepository {
       columns:
           'id,landlord_id,title,description,district,address,'
           'monthly_rent_uzs,room_count,property_type,amenities,'
-          'is_available,latitude,longitude,audience,created_at',
+          'is_available,latitude,longitude,audience,created_at,photo_urls',
       order: 'created_at.desc',
     );
     return rows.map(Listing.fromMap).toList(growable: false);
@@ -224,7 +224,7 @@ class SupabaseListingRepository {
       columns:
           'id,landlord_id,title,description,district,address,'
           'monthly_rent_uzs,room_count,property_type,amenities,'
-          'is_available,latitude,longitude,audience,created_at',
+          'is_available,latitude,longitude,audience,created_at,photo_urls',
       filters: {'id': 'eq.$id'},
     );
     return rows.isEmpty ? null : Listing.fromMap(rows.single);
