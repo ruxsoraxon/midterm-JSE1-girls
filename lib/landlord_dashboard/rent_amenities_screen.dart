@@ -237,6 +237,29 @@ class _RentAmenitiesScreenState extends ConsumerState<RentAmenitiesScreen> {
                   ),
                 ],
                 const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  key: const Key('rent_manage_photos_button'),
+                  onPressed: _publishing
+                      ? null
+                      : () {
+                          final amenitiesError =
+                              LandlordListingValidators.validateAmenities(
+                                _selectedAmenities,
+                              );
+                          setState(() => _amenitiesError = amenitiesError);
+                          final formState = _formKey.currentState;
+                          if (formState == null ||
+                              !formState.validate() ||
+                              amenitiesError != null) {
+                            return;
+                          }
+                          _saveDraft();
+                          context.pushNamed('draft-photos');
+                        },
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Manage photos & review'),
+                ),
+                const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('rent_publish_button'),
                   onPressed: _publishing ? null : _publish,

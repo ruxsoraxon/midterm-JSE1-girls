@@ -24,6 +24,7 @@ its validation rules, and the dashboard and My listings screens.
 - `location_screen.dart`: step 2, street address and typed latitude and longitude, validated for Tashkent.
 - `rent_amenities_screen.dart`: step 3, rent, amenities, availability and contact phone; publishing saves the phone on the profile and then the listing.
 - `listing_photo_storage.dart`: `ListingPhotoStorage` interface with sample in-memory and Supabase Storage implementations for uploading and deleting listing photos.
+- `manage_photos_screen.dart`: owner-only screen to upload, reorder, and remove up to 5 listing photos before reviewing and publishing.
 
 ## Main flow
 1. The landlord opens the dashboard and starts a new draft or edits a listing.
