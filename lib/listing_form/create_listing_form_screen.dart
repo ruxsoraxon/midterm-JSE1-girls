@@ -15,11 +15,13 @@ class CreateListingFormScreen extends StatefulWidget {
     this.onSubmitted,
     this.photoPicker,
     this.photoClassifier,
+    this.initialData,
   });
 
   final ValueChanged<ListingFormData>? onSubmitted;
   final ListingPhotoPicker? photoPicker;
   final ListingPhotoClassifier? photoClassifier;
+  final ListingFormData? initialData;
 
   @override
   State<CreateListingFormScreen> createState() =>
@@ -55,6 +57,27 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
       if (mounted) {
         setState(() => _classifierLoaded = false);
       }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialData;
+    if (initial != null) {
+      _titleController.text = initial.title;
+      _addressController.text = initial.address;
+      _districtController.text = initial.district;
+      _roomsController.text = '${initial.roomCount}';
+      if (initial.monthlyRentUzs > 0) {
+        _rentController.text = '${initial.monthlyRentUzs}';
+      }
+      _descriptionController.text = initial.description;
+      _photos.addAll(initial.photos);
+      _propertyType = listingPropertyTypes.contains(initial.propertyType)
+          ? initial.propertyType
+          : null;
+      _audience = initial.audience;
     }
   }
 

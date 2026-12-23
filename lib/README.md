@@ -10,6 +10,7 @@ Application source code.
 - `listing_details/` reads one listing by route ID and links to its landlord.
 - `search_results/` is the search-results screen and the sort / campus screen.
 - `listing_form/` holds the validated "Post a room" form, its rent parser, validators and submission data class.
+- `landlord_dashboard/` holds the landlord side of the app: the shared listing draft, its validation rules, the Uzbekistan phone rule, the listings repository, and the dashboard and My listings screens.
 
 Add feature code in focused subdirectories when those features are implemented;
 give each new source directory its own README describing its purpose and flow.

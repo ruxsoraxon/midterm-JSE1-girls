@@ -9,7 +9,10 @@ screen.
 - `app_navigation_test.dart` covers Explore, listing details, landlord profile,
   and the listing form preview routes.
 - `listing_details_test.dart` covers populated and unknown listing details.
+- `listing_repository_test.dart` covers sample repository behavior and the full sample campus catalog.
 - `listing_preview_screen_test.dart` covers preview data and the unavailable state.
 - `viewing_requests_test.dart` covers viewing request validation, listing-to-contact navigation, submission, and the request list's empty state.
 - `contact_repository_test.dart` covers submitting and loading viewing requests through Supabase.
 - `auth_test.dart` covers sign-up, sign-in, role selection and the signed-in Welcome entry points with a fake auth service.
+- `landlord_dashboard_test.dart` covers the Uzbekistan phone rule, the landlord listing validators, the shared listing draft, and ownership filtering of My listings.
+- `landlord_flow_test.dart` covers the location and rent steps (invalid input, moving back and forward, publishing) and the landlord-only gate.
