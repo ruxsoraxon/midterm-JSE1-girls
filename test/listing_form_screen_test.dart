@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:real_landlords_for_students/ai/listing_photo_classifier.dart';
 import 'package:real_landlords_for_students/listing_form/create_listing_form_screen.dart';
 import 'package:real_landlords_for_students/listing_form/listing_form_data.dart';
 import 'package:real_landlords_for_students/listing_form/listing_photo_picker.dart';
@@ -12,6 +15,7 @@ Future<void> _pumpForm(
   WidgetTester tester, {
   ValueChanged<ListingFormData>? onSubmitted,
   ListingPhotoPicker? photoPicker,
+  ListingPhotoClassifier? photoClassifier,
 }) async {
   tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
@@ -22,6 +26,11 @@ Future<void> _pumpForm(
       home: CreateListingFormScreen(
         onSubmitted: onSubmitted,
         photoPicker: photoPicker,
+        photoClassifier:
+            photoClassifier ??
+            _FakeListingPhotoClassifier(const [
+              ListingPhotoPrediction(label: 'apartment', confidence: 0.9),
+            ]),
       ),
     ),
   );
@@ -50,6 +59,48 @@ class _FakePhotoPicker implements ListingPhotoPicker {
     }
     return batches[_calls++];
   }
+}
+
+class _FakeListingPhotoClassifier implements ListingPhotoClassifier {
+  _FakeListingPhotoClassifier(this.predictions, {this.loadCompleter});
+
+  final List<ListingPhotoPrediction> predictions;
+  final Completer<void>? loadCompleter;
+  bool loaded = false;
+  bool closed = false;
+  var _classifyCalls = 0;
+
+  @override
+  Future<void> load() {
+    loaded = true;
+    return loadCompleter?.future ?? Future<void>.value();
+  }
+
+  @override
+  Future<ListingPhotoPrediction> classify(Uint8List bytes) async {
+    final index = _classifyCalls++;
+    return predictions[index < predictions.length
+        ? index
+        : predictions.length - 1];
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
+}
+
+class _FailingListingPhotoClassifier implements ListingPhotoClassifier {
+  @override
+  Future<void> load() async {}
+
+  @override
+  Future<ListingPhotoPrediction> classify(Uint8List bytes) async {
+    throw FormatException('Not a readable image');
+  }
+
+  @override
+  Future<void> close() async {}
 }
 
 Future<void> _tapAddPhotos(WidgetTester tester) async {
@@ -240,6 +291,7 @@ void main() {
     expect(find.byKey(const Key('photo_thumb_0')), findsOneWidget);
     expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
     expect(find.byKey(const Key('photo_thumb_2')), findsOneWidget);
+    expect(find.byKey(const Key('listing_photo_warning')), findsNothing);
   });
 
   testWidgets('Removes a selected photo', (tester) async {
@@ -258,6 +310,141 @@ void main() {
     expect(find.text('Photos (2/5)'), findsOneWidget);
     expect(find.byKey(const Key('photo_thumb_1')), findsOneWidget);
     expect(find.byKey(const Key('photo_thumb_2')), findsNothing);
+  });
+
+  testWidgets('Warns about an unrelated photo but allows continuing', (
+    tester,
+  ) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0)],
+    ]);
+    final classifier = _FakeListingPhotoClassifier(const [
+      ListingPhotoPrediction(label: 'unrelated', confidence: 0.9),
+    ]);
+    ListingFormData? submitted;
+
+    await _pumpForm(
+      tester,
+      photoPicker: picker,
+      photoClassifier: classifier,
+      onSubmitted: (data) => submitted = data,
+    );
+    await _fillCoreDetails(tester);
+    await _enterField(tester, 'listing_address_field', 'St. Movarounnahr, 24');
+    await _enterField(tester, 'listing_rent_field', '3500000');
+    await _enterField(
+      tester,
+      'listing_description_field',
+      'Quiet apartment near the university.',
+    );
+    await _tapAddPhotos(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('listing_photo_warning')), findsOneWidget);
+    expect(find.text('Check this photo'), findsOneWidget);
+    expect(find.byKey(const Key('warning_photo_preview')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('continue_with_photo')));
+    await tester.pumpAndSettle();
+    await _tapSubmit(tester);
+
+    expect(submitted, isNotNull);
+  });
+
+  testWidgets('Can remove a photo from its warning', (tester) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0)],
+    ]);
+    final classifier = _FakeListingPhotoClassifier(const [
+      ListingPhotoPrediction(label: 'unrelated', confidence: 0.9),
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker, photoClassifier: classifier);
+    await _tapAddPhotos(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('remove_flagged_photo')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos (0/5)'), findsOneWidget);
+    expect(find.byKey(const Key('photo_thumb_0')), findsNothing);
+  });
+
+  testWidgets('Can replace a flagged photo with a likely apartment photo', (
+    tester,
+  ) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0)],
+      [_photo(1)],
+    ]);
+    final classifier = _FakeListingPhotoClassifier(const [
+      ListingPhotoPrediction(label: 'unrelated', confidence: 0.9),
+      ListingPhotoPrediction(label: 'apartment', confidence: 0.8),
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker, photoClassifier: classifier);
+    await _tapAddPhotos(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('replace_flagged_photo')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos (1/5)'), findsOneWidget);
+    expect(classifier._classifyCalls, 2);
+    expect(find.byKey(const Key('listing_photo_warning')), findsNothing);
+  });
+
+  testWidgets('Waits for the model when photos are picked during loading', (
+    tester,
+  ) async {
+    final loadCompleter = Completer<void>();
+    final classifier = _FakeListingPhotoClassifier(const [
+      ListingPhotoPrediction(label: 'unrelated', confidence: 0.9),
+    ], loadCompleter: loadCompleter);
+    final picker = _FakePhotoPicker([
+      [_photo(0)],
+    ]);
+
+    await _pumpForm(tester, photoPicker: picker, photoClassifier: classifier);
+    await _tapAddPhotos(tester);
+    expect(find.byKey(const Key('listing_photo_warning')), findsNothing);
+
+    loadCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('listing_photo_warning')), findsOneWidget);
+  });
+
+  testWidgets('Photo-check failure does not block submission', (tester) async {
+    final picker = _FakePhotoPicker([
+      [_photo(0)],
+    ]);
+    ListingFormData? submitted;
+
+    await _pumpForm(
+      tester,
+      photoPicker: picker,
+      photoClassifier: _FailingListingPhotoClassifier(),
+      onSubmitted: (data) => submitted = data,
+    );
+    await _fillCoreDetails(tester);
+    await _enterField(tester, 'listing_address_field', 'St. Movarounnahr, 24');
+    await _enterField(tester, 'listing_rent_field', '3500000');
+    await _enterField(
+      tester,
+      'listing_description_field',
+      'Quiet apartment near the university.',
+    );
+    await _tapAddPhotos(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not check "room_0.png". You can still continue.'),
+      findsOneWidget,
+    );
+
+    await _tapSubmit(tester);
+    expect(submitted, isNotNull);
   });
 
   testWidgets('Keeps at most five photos', (tester) async {

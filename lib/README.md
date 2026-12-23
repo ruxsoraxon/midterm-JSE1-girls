@@ -6,6 +6,7 @@ Application source code.
 - `app.dart` configures the app shell and named routes.
 - `app_theme.dart` is the shared source for Material colors and typography.
 - `formatters.dart` contains shared display formatting such as UZS rent.
+- `ai/` contains the listing-photo classifier and platform-specific inference setup.
 - `welcome_screen.dart` is the initial screen.
 - `listing_details/` reads one listing by route ID and links to its landlord.
 - `search_results/` is the search-results screen and the sort / campus screen.
