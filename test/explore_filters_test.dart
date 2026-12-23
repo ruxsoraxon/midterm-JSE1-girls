@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:real_landlords_for_students/data/listing_repository.dart';
+import 'package:real_landlords_for_students/explore/explore_providers.dart';
 import 'package:real_landlords_for_students/explore/explore_screen.dart';
 import 'package:real_landlords_for_students/models/listing.dart';
 
@@ -122,6 +123,29 @@ void main() {
         find.byKey(const Key('explore_clear_filters_button')),
         findsNothing,
       );
+    });
+
+    testWidgets('the fields follow changes made on other screens', (
+      tester,
+    ) async {
+      await _pumpExplore(tester);
+      await _enterMaxRent(tester, '3000000');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ExploreScreen)),
+      );
+      String text(String key) =>
+          tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+      // What Apply on the Filters route does.
+      container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
+      container.read(exploreMaxRentProvider.notifier).setMaxRent(4000000);
+      await tester.pumpAndSettle();
+      expect(text('explore_search_field'), 'chilonzor');
+      expect(text('explore_max_rent_field'), '4000000');
+
+      container.read(exploreMaxRentProvider.notifier).clear();
+      await tester.pumpAndSettle();
+      expect(text('explore_max_rent_field'), isEmpty);
     });
 
     testWidgets('filters by maximum monthly rent (limit is inclusive)', (

@@ -28,11 +28,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   _RentUnit _rentUnit = _RentUnit.uzs;
   bool _rentInvalid = false;
 
+  /// The limit the rent field currently stands for.
+  int? _fieldRent;
+
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: ref.read(exploreQueryProvider));
     final maxRent = ref.read(exploreMaxRentProvider);
+    _fieldRent = maxRent;
     _rentController = TextEditingController(
       text: maxRent == null ? '' : _rentText(maxRent, _RentUnit.uzs),
     );
@@ -69,6 +73,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _onRentChanged(String value) {
     final rent = _parseRent(value);
+    _fieldRent = rent;
     setState(() => _rentInvalid = value.trim().isNotEmpty && rent == null);
     ref.read(exploreMaxRentProvider.notifier).setMaxRent(rent);
   }
@@ -87,6 +92,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   /// Resets the rent and audience filters. The text search is left as it is.
   void _clearFilters() {
     _rentController.clear();
+    _fieldRent = null;
     setState(() => _rentInvalid = false);
     ref.read(exploreMaxRentProvider.notifier).clear();
     ref.read(exploreAudienceProvider.notifier).clear();
@@ -95,6 +101,26 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void _clearSearch() {
     _controller.clear();
     ref.read(exploreQueryProvider.notifier).clear();
+  }
+
+  bool get _fieldsMatchSearch =>
+      _controller.text == ref.read(exploreQueryProvider) &&
+      _fieldRent == ref.read(exploreMaxRentProvider);
+
+  /// The Filters route and saved searches change the same search. This writes
+  /// those changes into the text fields, so they never show an old value.
+  void _syncFields() {
+    if (!mounted || _fieldsMatchSearch) return;
+    final query = ref.read(exploreQueryProvider);
+    final rent = ref.read(exploreMaxRentProvider);
+    if (_controller.text != query) _controller.text = query;
+    if (_fieldRent != rent) {
+      setState(() {
+        _fieldRent = rent;
+        _rentInvalid = false;
+        _rentController.text = rent == null ? '' : _rentText(rent, _rentUnit);
+      });
+    }
   }
 
   @override
@@ -107,6 +133,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final hasFilters = ref.watch(exploreHasFiltersProvider);
     final inMillions = _rentUnit == _RentUnit.millions;
     final savedCount = ref.watch(savedListingIdsProvider).length;
+    if (!_fieldsMatchSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncFields());
+    }
 
     return Scaffold(
       appBar: AppBar(

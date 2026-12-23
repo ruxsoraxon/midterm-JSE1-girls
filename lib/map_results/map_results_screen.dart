@@ -29,7 +29,22 @@ class MapResultsScreen extends ConsumerStatefulWidget {
 
 class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
   final MapController _mapController = MapController();
+
+  /// Owned by this map: its TileLayer disposes it when the map closes.
+  late final TileProvider _tileProvider = ref.read(
+    mapTileProviderFactoryProvider,
+  )();
   bool _tilesFailed = false;
+
+  /// What the camera was last pointed at, so it only moves when the campus or
+  /// the listings change and not on every rebuild.
+  String? _framedTarget;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
 
   static LatLng _campusPoint(UniversityCampus campus) =>
       LatLng(campus.latitude, campus.longitude);
@@ -53,36 +68,63 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
 
   static List<SearchResult> _located(List<SearchResult> items) => [
     for (final item in items)
-      if (item.listing.latitude != null && item.listing.longitude != null)
-        item,
+      if (item.listing.latitude != null && item.listing.longitude != null) item,
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    // Changing the campus re-centres the map on it.
-    ref.listen<UniversityCampus?>(selectedCampusProvider, (previous, next) {
-      if (next != null) _mapController.move(_campusPoint(next), _campusZoom);
-    });
-    // Without a campus, centre on the results once they have loaded.
-    ref.listen<AsyncValue<List<SearchResult>>>(searchResultsProvider, (
-      previous,
-      next,
-    ) {
-      final items = next.value;
-      if (items == null || previous?.value != null) return;
-      if (ref.read(selectedCampusProvider) != null) return;
-      final located = _located(items);
-      if (located.isNotEmpty) {
+  /// Shows every located listing, or null when they share one point (or there
+  /// are none), where there is no area to fit.
+  static CameraFit? _fitListings(List<SearchResult> located) {
+    final points = {
+      for (final result in located)
+        LatLng(result.listing.latitude!, result.listing.longitude!),
+    };
+    if (points.length < 2) return null;
+    return CameraFit.coordinates(
+      coordinates: points.toList(),
+      // Room for the status card, the markers and the attribution.
+      padding: const EdgeInsets.fromLTRB(56, 140, 56, 48),
+      maxZoom: 15,
+    );
+  }
+
+  /// Points the map at the campus, or at the listings when there is no campus,
+  /// whenever those change. It runs after the frame and is driven by build, so
+  /// it also works for changes made on the Filters route on top of the map.
+  void _frameMap(UniversityCampus? campus, List<SearchResult> located) {
+    final ids = [for (final result in located) result.listing.id]..sort();
+    final target = campus != null
+        ? 'campus:${campus.id}'
+        : 'listings:${ids.join(',')}';
+    if (target == _framedTarget) return;
+    final isFirstBuild = _framedTarget == null;
+    _framedTarget = target;
+    // MapOptions sets the first position.
+    if (isFirstBuild) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _framedTarget != target) return;
+      if (campus != null) {
+        _mapController.move(_campusPoint(campus), _campusZoom);
+        return;
+      }
+      if (located.isEmpty) return;
+      final fit = _fitListings(located);
+      if (fit != null) {
+        _mapController.fitCamera(fit);
+      } else {
         _mapController.move(_startCenter(null, located), _defaultZoom);
       }
     });
+  }
 
+  @override
+  Widget build(BuildContext context) {
     final results = ref.watch(searchResultsProvider);
     final campus = ref.watch(selectedCampusProvider);
     final config = ref.watch(mapTileConfigProvider);
-    final tileProvider = ref.watch(mapTileProviderProvider);
     final items = results.value ?? const <SearchResult>[];
     final located = _located(items);
+    _frameMap(campus, located);
 
     return Scaffold(
       appBar: AppBar(
@@ -105,6 +147,7 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
             options: MapOptions(
               initialCenter: _startCenter(campus, located),
               initialZoom: campus != null ? _campusZoom : _defaultZoom,
+              initialCameraFit: campus != null ? null : _fitListings(located),
               minZoom: 3,
               maxZoom: 20,
               interactionOptions: const InteractionOptions(
@@ -118,7 +161,7 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
                   userAgentPackageName: 'real_landlords_for_students',
                   maxNativeZoom: 20,
                   retinaMode: MediaQuery.devicePixelRatioOf(context) > 1,
-                  tileProvider: tileProvider,
+                  tileProvider: _tileProvider,
                   errorTileCallback: (tile, error, stackTrace) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted && !_tilesFailed) {
@@ -167,8 +210,10 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
               // Always visible, also while tiles load or fail.
               SafeArea(
                 child: SimpleAttributionLayer(
-                  builder: (context) =>
-                      const Text(mapAttributionText, key: Key('map_attribution')),
+                  builder: (context) => const Text(
+                    mapAttributionText,
+                    key: Key('map_attribution'),
+                  ),
                 ),
               ),
             ],
@@ -214,28 +259,37 @@ class _ListingMarker extends StatelessWidget {
         if (distance != null) formatDistanceKm(distance),
       ].join(', '),
       child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+        // Only the pin and the distance take taps. The empty part of the box
+        // would otherwise cover the pin of a listing close by.
+        behavior: HitTestBehavior.deferToChild,
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             if (distance != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    formatDistanceKm(distance),
-                    key: Key('map_distance_${result.listing.id}'),
-                    style: theme.textTheme.labelSmall,
+              // One line that shrinks to fit, so a long distance or a large
+              // system font never overflows the marker box.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        formatDistanceKm(distance),
+                        key: Key('map_distance_${result.listing.id}'),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
                   ),
                 ),
               ),

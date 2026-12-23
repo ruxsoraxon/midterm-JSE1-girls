@@ -29,6 +29,9 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
   late ListingAudience? _audience = ref.read(exploreAudienceProvider);
   late UniversityCampus? _campus = ref.read(selectedCampusProvider);
 
+  /// Changes when the draft is reloaded, so the campus field starts again.
+  int _draftVersion = 0;
+
   @override
   void dispose() {
     _query.dispose();
@@ -52,7 +55,35 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
     } else {
       ref.read(selectedCampusProvider.notifier).select(campus);
     }
-    context.pop();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      // Opened directly by its URL, so there is nothing to go back to.
+      context.goNamed('search-results');
+    }
+  }
+
+  (String, int?, ListingAudience?, String?) _sharedSearch() => (
+    ref.read(exploreQueryProvider),
+    ref.read(exploreMaxRentProvider),
+    ref.read(exploreAudienceProvider),
+    ref.read(selectedCampusProvider)?.id,
+  );
+
+  /// Opens the saved searches. Opening one changes the shared search, so the
+  /// draft is reloaded on return: Apply would otherwise put the old search
+  /// back. If nothing changed, the draft is kept.
+  Future<void> _openSavedSearches() async {
+    final before = _sharedSearch();
+    await context.pushNamed('search-preferences');
+    if (!mounted || _sharedSearch() == before) return;
+    setState(() {
+      _query.text = ref.read(exploreQueryProvider);
+      _maxRent = ref.read(exploreMaxRentProvider);
+      _audience = ref.read(exploreAudienceProvider);
+      _campus = ref.read(selectedCampusProvider);
+      _draftVersion++;
+    });
   }
 
   @override
@@ -66,7 +97,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
         actions: [
           TextButton.icon(
             key: const Key('filters_saved_searches_button'),
-            onPressed: () => context.pushNamed('search-preferences'),
+            onPressed: _openSavedSearches,
             icon: const Icon(Icons.bookmarks_outlined),
             label: const Text('Saved searches'),
           ),
@@ -129,6 +160,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
             ),
             const SizedBox(height: 12),
             CampusPicker(
+              key: ValueKey(_draftVersion),
               selected: _campus,
               onSelected: (campus) => setState(() => _campus = campus),
             ),

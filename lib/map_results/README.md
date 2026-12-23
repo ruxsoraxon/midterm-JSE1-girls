@@ -9,8 +9,9 @@ sort and campus), so it never filters or measures distance a second time.
 
 ## Files
 - `map_providers.dart`: `MapTileConfig` (the Stadia "Alidade Smooth" standard
-  raster URL and the API key), `mapTileConfigProvider`, `mapTileProviderProvider`
-  and the attribution text.
+  raster URL and the API key), `mapTileConfigProvider`,
+  `mapTileProviderFactoryProvider` (a new tile loader for every map, because the
+  map closes its loader when it is closed) and the attribution text.
 - `map_results_screen.dart`: `MapResultsScreen` at `/explore/map`.
 
 ## Main flow
@@ -18,20 +19,16 @@ sort and campus), so it never filters or measures distance a second time.
    existing `listing-details` route with that listing's ID.
 2. With a campus selected, the map is centred on it, a campus marker is shown,
    and each listing marker shows the approximate distance from the #32 results.
-   Changing the campus moves the map and refreshes the distances.
+   Changing the campus moves the map and refreshes the distances. Without a
+   campus the map zooms to fit all located listings.
 3. Listings without coordinates get no marker; the card says how many are left
    out. An empty result shows a message instead of an empty map.
 4. "Stadia Maps, OpenMapTiles, OpenStreetMap contributors" is always on screen,
    also when tiles fail to load or no key is set.
 
 ## Map key and terms
-Run the app with `--dart-define=STADIA_MAPS_API_KEY=<key>` so the key is not
-committed. The key is client-visible configuration, not a secret: bundling it
-does not hide it. Restrict it in the Stadia Maps dashboard and follow Stadia's
-terms. The free plan is for development, testing and non-commercial use. Tiles
-are loaded only as they are shown: tile caching is off and nothing is
-downloaded for offline use.
+The Stadia key is client-visible configuration, not a secret. It is kept out of Git, but anyone with the built app can extract it. Pass it with --dart-define-from-file=env.json. Stadia's domain restrictions apply to web builds only, so for mobile we use a separate project key, monitor its usage and revoke it if it is misused. We use the free plan (non-commercial, monthly credit limit, no paid overage), always show attribution and do not download tiles for offline use.
 
 ## Testing
-Tests override `mapTileProviderProvider` with a fake, so no real tiles are
+Tests override `mapTileProviderFactoryProvider` with a fake, so no real tiles are
 requested.

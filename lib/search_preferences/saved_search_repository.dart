@@ -81,12 +81,22 @@ class LocalSavedSearchRepository implements SavedSearchRepository {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
-      return [
-        for (final row in decoded)
-          if (row is Map<String, dynamic>) SavedSearch.fromMap(row),
-      ];
+      return [for (final row in decoded) ?_parse(row)];
     } on FormatException {
       return [];
+    }
+  }
+
+  /// One stored row, or null if it is damaged. One bad row must not hide the
+  /// other saved searches.
+  static SavedSearch? _parse(Object? row) {
+    if (row is! Map<String, dynamic>) return null;
+    try {
+      return SavedSearch.fromMap(row);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
     }
   }
 
@@ -166,9 +176,8 @@ class SupabaseSavedSearchRepository implements SavedSearchRepository {
     final url = _config.url.endsWith('/')
         ? _config.url.substring(0, _config.url.length - 1)
         : _config.url;
-    return Uri.parse(
-      '$url/rest/v1/saved_searches',
-    ).replace(queryParameters: query);
+    return Uri.parse('$url/rest/v1/saved_searches')
+        .replace(queryParameters: query);
   }
 
   /// Sends one request and returns the rows when [returnRows] is true.
@@ -217,6 +226,15 @@ class SupabaseSavedSearchRepository implements SavedSearchRepository {
     }
   }
 
+  /// The row the server returned for a create or update. There is none when the
+  /// saved search was already removed, for example on another device.
+  static SavedSearch _onlyRow(List<Map<String, dynamic>> rows) {
+    if (rows.length != 1) {
+      throw const SavedSearchException(SavedSearchFailure.other);
+    }
+    return SavedSearch.fromMap(rows.single);
+  }
+
   @override
   Future<List<SavedSearch>> list() async {
     final rows = await _send('GET', {
@@ -228,22 +246,19 @@ class SupabaseSavedSearchRepository implements SavedSearchRepository {
 
   @override
   Future<SavedSearch> create(SavedSearchInput input) async {
-    final rows = await _send(
-      'POST',
-      {'select': _columns},
-      body: SavedSearch.inputToMap(input),
-    );
-    return SavedSearch.fromMap(rows.single);
+    final rows = await _send('POST', {
+      'select': _columns,
+    }, body: SavedSearch.inputToMap(input));
+    return _onlyRow(rows);
   }
 
   @override
   Future<SavedSearch> update(String id, SavedSearchInput input) async {
-    final rows = await _send(
-      'PATCH',
-      {'select': _columns, 'id': 'eq.$id'},
-      body: SavedSearch.inputToMap(input),
-    );
-    return SavedSearch.fromMap(rows.single);
+    final rows = await _send('PATCH', {
+      'select': _columns,
+      'id': 'eq.$id',
+    }, body: SavedSearch.inputToMap(input));
+    return _onlyRow(rows);
   }
 
   @override

@@ -34,12 +34,16 @@ final mapTileConfigProvider = Provider<MapTileConfig>(
   (ref) => const MapTileConfig(apiKey: _stadiaMapsApiKey),
 );
 
-/// The tile loader. Caching to disk is switched off, so no tiles are kept for
-/// offline use. Tests replace this provider with a fake that does no network.
-final mapTileProviderProvider = Provider<TileProvider>((ref) {
-  final provider = NetworkTileProvider(
-    cachingProvider: const DisabledMapCachingProvider(),
-  );
-  ref.onDispose(provider.dispose);
-  return provider;
-});
+/// Creates the tile loader for one map. Caching to disk is switched off, so no
+/// tiles are kept for offline use. Tests replace this with a fake that does no
+/// network.
+///
+/// This is a factory because the map's [TileLayer] disposes its tile provider,
+/// which closes the HTTP client. A shared one would load no tiles the second
+/// time the map is opened.
+final mapTileProviderFactoryProvider = Provider<TileProvider Function()>(
+  (ref) =>
+      () => NetworkTileProvider(
+        cachingProvider: const DisabledMapCachingProvider(),
+      ),
+);

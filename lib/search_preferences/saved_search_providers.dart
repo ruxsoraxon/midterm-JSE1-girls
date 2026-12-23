@@ -49,25 +49,49 @@ class SavedSearchesNotifier extends AsyncNotifier<List<SavedSearch>> {
     return repository;
   }
 
+  /// Shows a finished change. If the account changed while the request was
+  /// running, the result belongs to the previous account, so the list of the
+  /// current one is loaded again instead.
+  void _show(
+    SavedSearchRepository repository,
+    List<SavedSearch> Function(List<SavedSearch> searches) change,
+  ) {
+    if (!ref.mounted) return;
+    if (!identical(ref.read(savedSearchRepositoryProvider), repository)) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(state.value ?? const []));
+  }
+
   Future<void> add(SavedSearchInput input) async {
-    final created = await _repository.create(input);
-    state = AsyncData([created, ...?state.value]);
+    final repository = _repository;
+    final created = await repository.create(input);
+    _show(repository, (searches) => [created, ...searches]);
   }
 
   Future<void> edit(String id, SavedSearchInput input) async {
-    final updated = await _repository.update(id, input);
-    state = AsyncData([
-      for (final search in state.value ?? const <SavedSearch>[])
-        if (search.id == id) updated else search,
-    ]);
+    final repository = _repository;
+    final updated = await repository.update(id, input);
+    _show(
+      repository,
+      (searches) => [
+        for (final search in searches)
+          if (search.id == id) updated else search,
+      ],
+    );
   }
 
   Future<void> remove(String id) async {
-    await _repository.delete(id);
-    state = AsyncData([
-      for (final search in state.value ?? const <SavedSearch>[])
-        if (search.id != id) search,
-    ]);
+    final repository = _repository;
+    await repository.delete(id);
+    _show(
+      repository,
+      (searches) => [
+        for (final search in searches)
+          if (search.id != id) search,
+      ],
+    );
   }
 }
 

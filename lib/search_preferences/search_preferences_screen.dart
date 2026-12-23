@@ -67,10 +67,10 @@ class _SignInButton extends StatelessWidget {
 class _SavedSearchList extends ConsumerWidget {
   const _SavedSearchList();
 
-  void _showError(BuildContext context, Object error) {
-    final message = error is SavedSearchException
-        ? error.message
-        : const SavedSearchException(SavedSearchFailure.other).message;
+  void _showError(BuildContext context, SavedSearchException error) =>
+      _showMessage(context, error.message);
+
+  void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -151,7 +151,8 @@ class _SavedSearchList extends ConsumerWidget {
 
   /// Puts the saved search back into the shared search state and opens the
   /// results. The campus is looked up in the current catalog; if it is gone
-  /// the search still opens, without a campus.
+  /// the search still opens, without a campus. If the catalog can not be
+  /// loaded, a message says why there are no distances.
   Future<void> _open(
     BuildContext context,
     WidgetRef ref,
@@ -166,7 +167,11 @@ class _SavedSearchList extends ConsumerWidget {
           if (candidate.id == campusId) campus = candidate;
         }
       } on Object {
-        campus = null;
+        if (!context.mounted) return;
+        _showMessage(
+          context,
+          'Could not load campuses, so this search opened without its campus.',
+        );
       }
     }
     if (!context.mounted) return;

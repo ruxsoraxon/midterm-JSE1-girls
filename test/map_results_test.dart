@@ -71,7 +71,9 @@ Future<ProviderContainer> _pump(
   settle: false,
   overrides: [
     mapTileConfigProvider.overrideWithValue(config),
-    mapTileProviderProvider.overrideWithValue(tiles ?? _FakeTileProvider()),
+    mapTileProviderFactoryProvider.overrideWithValue(
+      () => tiles ?? _FakeTileProvider(),
+    ),
     ...overrides,
   ],
   setUp: setUp,
@@ -115,6 +117,40 @@ void main() {
       await tapKey(tester, 'map_marker_mid', settle: false);
 
       expect(find.text('Details for mid'), findsOneWidget);
+    });
+
+    testWidgets('the empty part of a marker box takes no taps', (tester) async {
+      await _pump(tester);
+
+      // Without a campus there is no distance label, so the top corner of the
+      // box is empty. A pin of another listing could be under it.
+      final box = tester.getRect(find.byKey(const Key('map_marker_mid')));
+      await tester.tapAt(box.topLeft + const Offset(4, 4));
+      await pumpSettled(tester, settle: false);
+
+      expect(find.text('Details for mid'), findsNothing);
+      expect(find.byKey(const Key('results_map')), findsOneWidget);
+    });
+
+    testWidgets('all located listings fit on a phone screen', (tester) async {
+      await _pump(tester);
+      tester.view.physicalSize = const Size(360, 700);
+      await pumpSettled(tester, settle: false);
+
+      // Open the map again at this size.
+      GoRouter.of(tester.element(find.byType(MapResultsScreen)))
+          .go('/explore/filters');
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.text('Filters screen')))
+          .go('/explore/map');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final screen = Offset.zero & const Size(360, 700);
+      for (final id in ['near', 'mid', 'far']) {
+        final pin = tester.getRect(find.byKey(Key('map_marker_$id')));
+        expect(screen.contains(pin.bottomCenter), isTrue, reason: id);
+      }
     });
 
     testWidgets('follow the Explore search and filters', (tester) async {
@@ -202,10 +238,32 @@ void main() {
       // The other listings are off screen; their distances were refreshed too.
       final results = container.read(searchResultsProvider).value!;
       final distances = {
-        for (final r in results) r.listing.id: formatDistanceKm(r.distanceKm ?? -1),
+        for (final r in results)
+          r.listing.id: formatDistanceKm(r.distanceKm ?? -1),
       };
       expect(distances['mid'], '≈ 8.9 km');
       expect(distances['near'], '≈ 11.1 km');
+    });
+
+    testWidgets('a campus chosen on the Filters route moves the map', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+      await tapKey(tester, 'map_filters_button', settle: false);
+
+      // The map is hidden under Filters while the campus changes.
+      container.read(selectedCampusProvider.notifier).select(testCampusB);
+      await pumpSettled(tester, settle: false);
+      Navigator.of(tester.element(find.text('Filters screen'))).pop();
+      await pumpSettled(tester, settle: false);
+      await pumpSettled(tester, settle: false);
+
+      _expectNear(_camera(tester).center, 41.3284784, 69.4257205);
+      expect(_text(tester, 'map_distance_far'), '< 10 m');
     });
 
     testWidgets('removing the campus removes the distances', (tester) async {
@@ -247,7 +305,10 @@ void main() {
       );
 
       expect(find.byKey(const Key('map_marker_none')), findsNothing);
-      expect(_text(tester, 'map_summary'), '0 of 1 on the map · 1 without a location');
+      expect(
+        _text(tester, 'map_summary'),
+        '0 of 1 on the map · 1 without a location',
+      );
       expect(find.byKey(const Key('results_map')), findsOneWidget);
     });
 
@@ -352,11 +413,19 @@ void main() {
     testWidgets('keeps the attribution visible when tiles fail', (
       tester,
     ) async {
-      await _pump(tester, tiles: _FailingTileProvider());
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await pumpSettled(tester, settle: false);
+      // flutter_map prints one line for every failed tile. They all fail here
+      // on purpose, so keep those lines out of the test output.
+      final originalDebugPrint = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) {};
+      try {
+        await _pump(tester, tiles: _FailingTileProvider());
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await pumpSettled(tester, settle: false);
+      } finally {
+        debugPrint = originalDebugPrint;
+      }
 
       expect(find.text(attribution), findsOneWidget);
       expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
@@ -394,6 +463,19 @@ void main() {
       );
       expect(config.hasApiKey, isTrue);
       expect(const MapTileConfig().hasApiKey, isFalse);
+    });
+
+    test('every map gets its own tile loader', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final create = container.read(mapTileProviderFactoryProvider);
+      final first = create();
+      final second = create();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+
+      // Closing a map disposes its loader, so the next map needs a new one.
+      expect(identical(first, second), isFalse);
     });
 
     test('has no key unless one is passed with --dart-define', () {

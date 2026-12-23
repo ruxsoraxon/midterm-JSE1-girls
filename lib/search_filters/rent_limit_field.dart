@@ -55,7 +55,9 @@ class _RentLimitFieldState extends State<RentLimitField> {
   int? _parse(String value) {
     final text = value.trim();
     if (text.isEmpty) return null;
-    final parsed = parseRentUzs(_unit == _RentUnit.millions ? '${text}m' : text);
+    final parsed = parseRentUzs(
+      _unit == _RentUnit.millions ? '${text}m' : text,
+    );
     return parsed != null && parsed > 0 ? parsed : null;
   }
 

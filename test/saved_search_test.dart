@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -54,6 +55,8 @@ class _FakeSession extends AuthSessionNotifier {
 
   @override
   AuthSession? build() => _session;
+
+  void switchTo(AuthSession session) => state = session;
 }
 
 Override _signedInAs(AuthSession? session) =>
@@ -126,6 +129,19 @@ Future<void> _saveEditorAs(WidgetTester tester, String name) async {
 Finder _cardText(String prefix, String id) => find.byKey(Key('$prefix$id'));
 
 String _firstId(List<SavedSearch> searches) => searches.first.id;
+
+/// A repository whose create finishes when the test says so.
+class _SlowRepository extends LocalSavedSearchRepository {
+  _SlowRepository(super.store, super.userId);
+
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<SavedSearch> create(SavedSearchInput input) async {
+    await gate.future;
+    return super.create(input);
+  }
+}
 
 /// A repository that fails the way the server can.
 class _FailingRepository implements SavedSearchRepository {
@@ -243,6 +259,23 @@ void main() {
 
       expect(await LocalSavedSearchRepository(store, 'user-1').list(), isEmpty);
     });
+
+    test('skips one damaged row and keeps the others', () async {
+      final store = InMemorySavedSearchStore();
+      await _seed(store, [_girlsNearA]);
+      final rows =
+          jsonDecode((await store.read('saved_searches.user-1'))!) as List;
+      await store.write(
+        'saved_searches.user-1',
+        jsonEncode([
+          {'id': 5},
+          ...rows,
+        ]),
+      );
+
+      final searches = await LocalSavedSearchRepository(store, 'user-1').list();
+      expect(searches.single.name, 'Girls near A');
+    });
   });
 
   group('SupabaseSavedSearchRepository', () {
@@ -264,11 +297,9 @@ void main() {
     SupabaseSavedSearchRepository repositoryFor(
       Future<http.Response> Function(http.Request request) handler,
     ) => SupabaseSavedSearchRepository(
-      SupabaseRestClient(
-        config: config,
-        client: MockClient(handler),
-        accessToken: 'user-token',
-      ),
+      config: config,
+      accessToken: 'user-token',
+      client: MockClient(handler),
     );
 
     test('lists the account\'s searches with its own access token', () async {
@@ -333,6 +364,17 @@ void main() {
       expect(seen[1].url.queryParameters['id'], 'eq.s3');
     });
 
+    test('reports an update of a search that no longer exists', () async {
+      final repository = repositoryFor(
+        (request) async => http.Response('[]', 200),
+      );
+
+      await expectLater(
+        repository.update('gone', const SavedSearchInput(name: 'X')),
+        throwsA(isA<SavedSearchException>()),
+      );
+    });
+
     test('asks the person to sign in again after a 401', () async {
       final repository = repositoryFor(
         (request) async => http.Response('{"message":"JWT expired"}', 401),
@@ -366,6 +408,37 @@ void main() {
         ),
       );
     });
+  });
+
+  test('a save that ends after an account switch stays private', () async {
+    final store = InMemorySavedSearchStore();
+    final slow = _SlowRepository(store, 'user-1');
+    final container = ProviderContainer(
+      overrides: [
+        _signedInAs(_student),
+        savedSearchRepositoryProvider.overrideWith((ref) {
+          final session = ref.watch(authSessionProvider);
+          return session?.userId == 'user-1'
+              ? slow
+              : LocalSavedSearchRepository(store, 'user-2');
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(savedSearchesProvider, (previous, next) {});
+    await container.read(savedSearchesProvider.future);
+
+    final saving = container
+        .read(savedSearchesProvider.notifier)
+        .add(_girlsNearA);
+    (container.read(authSessionProvider.notifier) as _FakeSession).switchTo(
+      _otherStudent,
+    );
+    slow.gate.complete();
+    await saving;
+
+    expect(await container.read(savedSearchesProvider.future), isEmpty);
+    expect(await slow.list(), hasLength(1));
   });
 
   group('Search preferences route', () {

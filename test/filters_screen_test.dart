@@ -12,8 +12,8 @@ import 'package:real_landlords_for_students/search_results/search_results_screen
 
 import 'support/search_test_fixtures.dart';
 
-GoRouter _router() => GoRouter(
-  initialLocation: '/explore/results',
+GoRouter _router({String initialLocation = '/explore/results'}) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
     GoRoute(
       path: '/explore/results',
@@ -39,7 +39,12 @@ GoRouter _router() => GoRouter(
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   void Function(ProviderContainer container)? setUp,
-}) => pumpRouterApp(tester, _router(), setUp: setUp);
+  String initialLocation = '/explore/results',
+}) => pumpRouterApp(
+  tester,
+  _router(initialLocation: initialLocation),
+  setUp: setUp,
+);
 
 Future<void> _openFilters(WidgetTester tester) =>
     tapKey(tester, 'results_filters_button');
@@ -222,6 +227,51 @@ void main() {
   });
 
   group('navigation to the new routes', () {
+    testWidgets('Apply opens the results when Filters was opened directly', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        initialLocation: '/explore/filters',
+      );
+
+      await tester.tap(find.byKey(const Key('filters_audience_girls')));
+      await tester.pump();
+      await tapKey(tester, 'filters_apply_button');
+
+      expect(find.text('Search results'), findsOneWidget);
+      expect(container.read(exploreAudienceProvider), ListingAudience.girls);
+    });
+
+    testWidgets('shows a search opened from the saved searches on return', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) {
+          container.read(exploreQueryProvider.notifier).setQuery('old');
+          container.read(selectedCampusProvider.notifier).select(testCampusA);
+        },
+      );
+      await _openFilters(tester);
+      await tapKey(tester, 'filters_saved_searches_button');
+
+      // What opening a saved search does.
+      container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
+      container.read(exploreMaxRentProvider.notifier).setMaxRent(2500000);
+      container.read(selectedCampusProvider.notifier).clear();
+      Navigator.of(tester.element(find.text('Preferences screen'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(_text(tester, 'filters_query_field'), 'chilonzor');
+      expect(_text(tester, 'rent_limit_field'), '2500000');
+      expect(campusFieldText(tester), isEmpty);
+
+      await tapKey(tester, 'filters_apply_button');
+      expect(container.read(exploreQueryProvider), 'chilonzor');
+      expect(container.read(selectedCampusProvider), isNull);
+    });
+
     testWidgets('the results open the map', (tester) async {
       await _pump(tester);
 
