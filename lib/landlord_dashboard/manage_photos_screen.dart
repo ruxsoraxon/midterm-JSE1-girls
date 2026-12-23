@@ -7,6 +7,7 @@ import '../auth/auth_providers.dart';
 import '../listing_form/listing_form_data.dart';
 import '../listing_form/listing_photo_image.dart';
 import '../listing_form/listing_photo_picker.dart';
+import '../listing_form/listing_preview_screen.dart';
 import 'landlord_only_screen.dart';
 import 'listing_draft.dart';
 import 'listing_photo_storage.dart';
@@ -246,7 +247,10 @@ class _ManagePhotosScreenState extends ConsumerState<ManagePhotosScreen> {
                   ? null
                   : () => context.pushNamed(
                       'listing-preview',
-                      extra: draft.toListingFormData(),
+                      extra: ListingPreviewArgs(
+                        data: draft.toListingFormData(),
+                        enablePublish: true,
+                      ),
                     ),
               child: const Text('Review and publish'),
             ),

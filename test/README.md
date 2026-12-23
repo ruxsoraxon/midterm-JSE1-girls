@@ -17,3 +17,4 @@ screen.
 - `landlord_dashboard_test.dart` covers the Uzbekistan phone rule, the landlord listing validators, the shared listing draft, and ownership filtering of My listings.
 - `landlord_flow_test.dart` covers the location and rent steps (invalid input, moving back and forward, publishing) and the landlord-only gate.
 - `listing_photo_storage_test.dart` covers sample and Supabase listing photo storage uploads/deletes and draft photo URL ordering.
+- `listing_gallery_and_publish_test.dart` covers the student gallery, owner-only photo management (upload failure, reorder, remove), and preview publish validation/confirmation using a fake storage provider.

@@ -183,6 +183,11 @@ class LandlordListingsService {
     required ListingDraft draft,
     required bool publish,
   }) async {
+    if (session.role != UserRole.landlord) {
+      throw const LandlordListingsException(
+        'Only the listing owner can publish this listing.',
+      );
+    }
     final phone = UzbekPhone.normalize(draft.contactPhone);
     if (publish) {
       if (phone == null) {
@@ -206,6 +211,20 @@ class LandlordListingsService {
     }
 
     if (config == null) {
+      if (draft.editingListingId != null) {
+        final existing =
+            ref
+                .read(localLandlordOverridesProvider)
+                .listingsById[draft.editingListingId] ??
+            ref
+                .read(listingRepositoryProvider)
+                .getListingById(draft.editingListingId!);
+        if (existing != null && existing.landlordId != session.userId) {
+          throw const LandlordListingsException(
+            'Only the listing owner can publish this listing.',
+          );
+        }
+      }
       if (phone != null) {
         ref
             .read(localLandlordOverridesProvider.notifier)

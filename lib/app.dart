@@ -83,11 +83,18 @@ class App extends StatelessWidget {
       GoRoute(
         path: '/listings/new/preview',
         name: 'listing-preview',
-        builder: (context, state) => ListingPreviewScreen(
-          data: state.extra is ListingFormData
-              ? state.extra! as ListingFormData
-              : null,
-        ),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is ListingPreviewArgs) {
+            return ListingPreviewScreen(
+              data: extra.data,
+              enablePublish: extra.enablePublish,
+            );
+          }
+          return ListingPreviewScreen(
+            data: extra is ListingFormData ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/listings/:id/viewing-request',
