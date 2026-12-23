@@ -20,6 +20,9 @@ to see the approximate straight-line distance to each located listing.
   chips, the current sort and campus ("Distance from" with the university name
   in bold), and the list. It has separate loading, error (with Retry)
   and empty states.
+- `campus_picker.dart`: `CampusPicker`, the campus dropdown with its loading
+  and retry states, shared by the sort screen, the Filters route and the
+  saved-search editor.
 - `sort_results_screen.dart`: `SortResultsScreen`. It offers the four sorts and
   the campus choice as one dropdown (type to filter by university or campus
   name, "No campus" is always offered) with the campuses from

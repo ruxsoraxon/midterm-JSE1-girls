@@ -22,6 +22,18 @@ class SearchResultsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Search results'),
         actions: [
+          IconButton(
+            key: const Key('results_map_button'),
+            tooltip: 'Show on map',
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () => context.pushNamed('map-results'),
+          ),
+          IconButton(
+            key: const Key('results_filters_button'),
+            tooltip: 'Filters',
+            icon: const Icon(Icons.tune),
+            onPressed: () => context.pushNamed('filters'),
+          ),
           TextButton.icon(
             key: const Key('results_sort_button'),
             onPressed: () => context.pushNamed('sort-results'),

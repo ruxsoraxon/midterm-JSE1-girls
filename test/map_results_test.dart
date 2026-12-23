@@ -1,0 +1,428 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'package:real_landlords_for_students/data/listing_repository.dart';
+import 'package:real_landlords_for_students/data/listing_sort.dart';
+import 'package:real_landlords_for_students/explore/explore_providers.dart';
+import 'package:real_landlords_for_students/formatters.dart';
+import 'package:real_landlords_for_students/map_results/map_providers.dart';
+import 'package:real_landlords_for_students/map_results/map_results_screen.dart';
+import 'package:real_landlords_for_students/models/listing.dart';
+import 'package:real_landlords_for_students/search_results/search_results_providers.dart';
+
+import 'support/search_test_fixtures.dart';
+
+final _transparentPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
+
+/// Tiles that load at once from memory, so no test touches the network.
+class _FakeTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_transparentPng);
+}
+
+/// Tiles that always fail (flutter_test answers every HTTP request with 400).
+class _FailingTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      NetworkImage(
+        'https://tiles.invalid/${coordinates.z}/${coordinates.x}/'
+        '${coordinates.y}.png',
+      );
+}
+
+GoRouter _router() => GoRouter(
+  initialLocation: '/explore/map',
+  routes: [
+    GoRoute(
+      path: '/explore/map',
+      name: 'map-results',
+      builder: (context, state) => const MapResultsScreen(),
+    ),
+    GoRoute(
+      path: '/listings/:id',
+      name: 'listing-details',
+      builder: (context, state) =>
+          Scaffold(body: Text('Details for ${state.pathParameters['id']}')),
+    ),
+    stubRoute('/explore/filters', 'filters', 'Filters screen'),
+  ],
+);
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester, {
+  TileProvider? tiles,
+  MapTileConfig config = const MapTileConfig(apiKey: 'test-key'),
+  List<Override> overrides = const [],
+  void Function(ProviderContainer container)? setUp,
+}) => pumpRouterApp(
+  tester,
+  _router(),
+  settle: false,
+  overrides: [
+    mapTileConfigProvider.overrideWithValue(config),
+    mapTileProviderProvider.overrideWithValue(tiles ?? _FakeTileProvider()),
+    ...overrides,
+  ],
+  setUp: setUp,
+);
+
+/// The camera of the map, read from a layer inside it.
+MapCamera _camera(WidgetTester tester) =>
+    MapCamera.of(tester.element(find.byType(MarkerLayer)));
+
+String _text(WidgetTester tester, String key) =>
+    tester.widget<Text>(find.byKey(Key(key))).data!;
+
+void _expectNear(LatLng actual, double latitude, double longitude) {
+  expect(actual.latitude, closeTo(latitude, 0.0005));
+  expect(actual.longitude, closeTo(longitude, 0.0005));
+}
+
+void main() {
+  group('markers', () {
+    testWidgets('show the located listings and leave out the others', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+      expect(find.byKey(const Key('map_marker_mid')), findsOneWidget);
+      expect(find.byKey(const Key('map_marker_far')), findsOneWidget);
+      // No coordinates, so no marker, and the card says so.
+      expect(find.byKey(const Key('map_marker_none')), findsNothing);
+      expect(
+        _text(tester, 'map_summary'),
+        '3 of 4 on the map · 1 without a location',
+      );
+    });
+
+    testWidgets('tapping a marker opens that listing\'s details', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      await tapKey(tester, 'map_marker_mid', settle: false);
+
+      expect(find.text('Details for mid'), findsOneWidget);
+    });
+
+    testWidgets('follow the Explore search and filters', (tester) async {
+      await _pump(
+        tester,
+        setUp: (container) {
+          container
+              .read(exploreAudienceProvider.notifier)
+              .select(ListingAudience.girls);
+        },
+      );
+
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+      expect(find.byKey(const Key('map_marker_mid')), findsOneWidget);
+      expect(find.byKey(const Key('map_marker_far')), findsNothing);
+      expect(_text(tester, 'map_summary'), '2 of 2 on the map');
+    });
+
+    testWidgets('show no distance and no campus marker without a campus', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.byKey(const Key('map_distance_near')), findsNothing);
+      expect(find.byKey(const Key('map_campus_marker')), findsNothing);
+      expect(find.byKey(const Key('map_campus_label')), findsNothing);
+    });
+  });
+
+  group('with a campus selected', () {
+    testWidgets('centres the map on the campus and marks it', (tester) async {
+      await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+
+      _expectNear(_camera(tester).center, 41.3160596, 69.2928968);
+      expect(find.byKey(const Key('map_campus_marker')), findsOneWidget);
+      expect(
+        _text(tester, 'map_campus_label'),
+        'Distances from Campus A University',
+      );
+    });
+
+    testWidgets('shows the distance to each located listing', (tester) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+
+      // The map is zoomed in on the campus, so only the listings close to it
+      // are on screen. Those show their distance on the marker.
+      expect(_text(tester, 'map_distance_near'), '≈ 440 m');
+      expect(_text(tester, 'map_distance_mid'), '≈ 2.4 km');
+      expect(find.byKey(const Key('map_distance_none')), findsNothing);
+      // The far listing is off screen, but its distance is in the same
+      // results the markers are built from.
+      final results = container.read(searchResultsProvider).value!;
+      final far = results.firstWhere((r) => r.listing.id == 'far');
+      expect(formatDistanceKm(far.distanceKm!), '≈ 11.2 km');
+    });
+
+    testWidgets('changing the campus moves the map and refreshes distances', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+      _expectNear(_camera(tester).center, 41.3160596, 69.2928968);
+
+      container.read(selectedCampusProvider.notifier).select(testCampusB);
+      await pumpSettled(tester, settle: false);
+
+      _expectNear(_camera(tester).center, 41.3284784, 69.4257205);
+      // Campus B is far east, so now the far listing is the one on screen.
+      expect(_text(tester, 'map_distance_far'), '< 10 m');
+      expect(
+        _text(tester, 'map_campus_label'),
+        'Distances from Campus B University',
+      );
+      // The other listings are off screen; their distances were refreshed too.
+      final results = container.read(searchResultsProvider).value!;
+      final distances = {
+        for (final r in results) r.listing.id: formatDistanceKm(r.distanceKm ?? -1),
+      };
+      expect(distances['mid'], '≈ 8.9 km');
+      expect(distances['near'], '≈ 11.1 km');
+    });
+
+    testWidgets('removing the campus removes the distances', (tester) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+
+      container.read(selectedCampusProvider.notifier).clear();
+      await pumpSettled(tester, settle: false);
+
+      expect(find.byKey(const Key('map_distance_near')), findsNothing);
+      expect(find.byKey(const Key('map_campus_marker')), findsNothing);
+    });
+
+    testWidgets('uses the same distances as the results list', (tester) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(selectedCampusProvider.notifier).select(testCampusA),
+      );
+
+      final results = container.read(searchResultsProvider).value!;
+      final nearest = results.firstWhere((r) => r.listing.id == 'near');
+      expect(nearest.distanceKm, closeTo(0.44, 0.02));
+      expect(_text(tester, 'map_distance_near'), '≈ 440 m');
+    });
+  });
+
+  group('missing coordinates and empty results', () {
+    testWidgets('a result with no located listing shows no markers', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(exploreQueryProvider.notifier).setQuery('yunusobod'),
+      );
+
+      expect(find.byKey(const Key('map_marker_none')), findsNothing);
+      expect(_text(tester, 'map_summary'), '0 of 1 on the map · 1 without a location');
+      expect(find.byKey(const Key('results_map')), findsOneWidget);
+    });
+
+    testWidgets('an empty result shows a message and does not crash', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(exploreQueryProvider.notifier).setQuery('zzz'),
+      );
+
+      expect(find.byKey(const Key('map_empty')), findsOneWidget);
+      expect(find.text('No listings match your search.'), findsOneWidget);
+      expect(find.byKey(const Key('map_summary')), findsNothing);
+      expect(find.byKey(const Key('map_marker_near')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the empty message offers the Filters route', (tester) async {
+      await _pump(
+        tester,
+        setUp: (container) =>
+            container.read(exploreQueryProvider.notifier).setQuery('zzz'),
+      );
+
+      await tapKey(tester, 'map_empty_filters_button', settle: false);
+
+      expect(find.text('Filters screen'), findsOneWidget);
+    });
+
+    testWidgets('a campus with an empty result still centres the map', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        setUp: (container) {
+          container.read(exploreQueryProvider.notifier).setQuery('zzz');
+          container.read(selectedCampusProvider.notifier).select(testCampusB);
+        },
+      );
+
+      _expectNear(_camera(tester).center, 41.3284784, 69.4257205);
+      expect(find.byKey(const Key('map_empty')), findsOneWidget);
+      expect(find.byKey(const Key('map_campus_label')), findsNothing);
+    });
+  });
+
+  group('loading and errors', () {
+    testWidgets('shows a loading message that is not an empty result', (
+      tester,
+    ) async {
+      final never = Completer<List<Listing>>();
+      await _pump(
+        tester,
+        overrides: [loadListingsProvider.overrideWith((ref) => never.future)],
+      );
+
+      expect(find.byKey(const Key('map_loading')), findsOneWidget);
+      expect(find.byKey(const Key('map_empty')), findsNothing);
+      expect(find.byKey(const Key('results_map')), findsOneWidget);
+    });
+
+    testWidgets('shows a retryable error that is not an empty result', (
+      tester,
+    ) async {
+      var calls = 0;
+      await _pump(
+        tester,
+        overrides: [
+          loadListingsProvider.overrideWith((ref) async {
+            calls++;
+            if (calls == 1) throw StateError('offline');
+            return testListings;
+          }),
+        ],
+      );
+
+      expect(find.byKey(const Key('map_error')), findsOneWidget);
+      expect(find.byKey(const Key('map_empty')), findsNothing);
+
+      await tapKey(tester, 'map_retry_button', settle: false);
+
+      expect(find.byKey(const Key('map_error')), findsNothing);
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+      expect(calls, 2);
+    });
+  });
+
+  group('map tiles and attribution', () {
+    const attribution =
+        '© Stadia Maps © OpenMapTiles © OpenStreetMap contributors';
+
+    testWidgets('keeps the attribution visible', (tester) async {
+      await _pump(tester);
+
+      expect(mapAttributionText, attribution);
+      expect(find.text(attribution), findsOneWidget);
+      expect(find.byType(TileLayer), findsOneWidget);
+    });
+
+    testWidgets('keeps the attribution visible when tiles fail', (
+      tester,
+    ) async {
+      await _pump(tester, tiles: _FailingTileProvider());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await pumpSettled(tester, settle: false);
+
+      expect(find.text(attribution), findsOneWidget);
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+    });
+
+    testWidgets('keeps the attribution visible without an API key', (
+      tester,
+    ) async {
+      await _pump(tester, config: const MapTileConfig());
+
+      expect(find.text(attribution), findsOneWidget);
+      expect(find.byType(TileLayer), findsNothing);
+      expect(find.byKey(const Key('map_key_missing')), findsOneWidget);
+      // The listings can still be used without tiles.
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+    });
+
+    testWidgets('does not mention the missing key when one is set', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.byKey(const Key('map_key_missing')), findsNothing);
+    });
+  });
+
+  group('tile configuration', () {
+    test('uses the Stadia Alidade Smooth raster tiles with the key', () {
+      const config = MapTileConfig(apiKey: 'abc123');
+
+      expect(
+        config.urlTemplate,
+        'https://tiles.stadiamaps.com/tiles/alidade_smooth/'
+        '{z}/{x}/{y}{r}.png?api_key=abc123',
+      );
+      expect(config.hasApiKey, isTrue);
+      expect(const MapTileConfig().hasApiKey, isFalse);
+    });
+
+    test('has no key unless one is passed with --dart-define', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(mapTileConfigProvider).hasApiKey, isFalse);
+    });
+  });
+
+  group('navigation', () {
+    testWidgets('the Filters button opens the Filters route', (tester) async {
+      await _pump(tester);
+
+      await tapKey(tester, 'map_filters_button', settle: false);
+
+      expect(find.text('Filters screen'), findsOneWidget);
+    });
+
+    testWidgets('keeps the sort chosen on the results screen', (tester) async {
+      final container = await _pump(
+        tester,
+        setUp: (container) => container
+            .read(searchSortProvider.notifier)
+            .select(ListingSort.rentLowToHigh),
+      );
+
+      expect(container.read(searchSortProvider), ListingSort.rentLowToHigh);
+      expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
+    });
+  });
+}

@@ -24,6 +24,9 @@ import 'search_results/search_results_screen.dart';
 import 'search_results/sort_results_screen.dart';
 import 'viewing_requests/viewing_requests_screen.dart';
 import 'welcome_screen.dart';
+import 'map_results/map_results_screen.dart';
+import 'search_filters/filters_screen.dart';
+import 'search_preferences/search_preferences_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.router});
@@ -55,6 +58,21 @@ class App extends StatelessWidget {
         path: '/explore/results/sort',
         name: 'sort-results',
         builder: (context, state) => const SortResultsScreen(),
+      ),
+      GoRoute(
+        path: '/explore/map',
+        name: 'map-results',
+        builder: (context, state) => const MapResultsScreen(),
+      ),
+      GoRoute(
+        path: '/explore/filters',
+        name: 'filters',
+        builder: (context, state) => const FiltersScreen(),
+      ),
+      GoRoute(
+        path: '/search-preferences',
+        name: 'search-preferences',
+        builder: (context, state) => const SearchPreferencesScreen(),
       ),
       GoRoute(
         path: '/saved',
