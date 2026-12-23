@@ -92,6 +92,93 @@ class SupabaseAuthService implements AuthService {
   }
 
   @override
+  Future<void> requestPasswordReset(String email) async {
+    final response = await _send(
+      () => _client.post(
+        Uri.parse('$_baseUrl/auth/v1/recover'),
+        headers: _headers(),
+        body: jsonEncode({'email': email.trim()}),
+      ),
+    );
+    if (!_isOk(response)) {
+      throw _failureFor(response);
+    }
+  }
+
+  @override
+  Future<void> resendConfirmation(String email) async {
+    final response = await _send(
+      () => _client.post(
+        Uri.parse('$_baseUrl/auth/v1/resend'),
+        headers: _headers(),
+        body: jsonEncode({'type': 'signup', 'email': email.trim()}),
+      ),
+    );
+    if (!_isOk(response)) {
+      throw _failureFor(response);
+    }
+  }
+
+  @override
+  Future<AccountProfile> loadProfile({required AuthSession session}) async {
+    final response = await _send(
+      () => _client.get(
+        Uri.parse(
+          '$_baseUrl/rest/v1/profiles'
+          '?select=display_name,phone,role'
+          '&id=eq.${Uri.encodeComponent(session.userId)}',
+        ),
+        headers: _headers(session.accessToken),
+      ),
+    );
+    if (!_isOk(response)) {
+      throw _failureFor(response);
+    }
+    final rows = _decodeList(response);
+    if (rows.isEmpty) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    return _profileFrom(rows.first);
+  }
+
+  @override
+  Future<AccountProfile> updateProfile({
+    required AuthSession session,
+    required String displayName,
+    String? phone,
+  }) async {
+    final trimmedPhone = phone?.trim();
+    final response = await _send(
+      () => _client.patch(
+        Uri.parse(
+          '$_baseUrl/rest/v1/profiles'
+          '?id=eq.${Uri.encodeComponent(session.userId)}'
+          '&select=display_name,phone,role',
+        ),
+        headers: {
+          ..._headers(session.accessToken),
+          'Prefer': 'return=representation',
+        },
+        body: jsonEncode({
+          'display_name': displayName.trim(),
+          'phone': (trimmedPhone == null || trimmedPhone.isEmpty)
+              ? null
+              : trimmedPhone,
+        }),
+      ),
+    );
+    if (!_isOk(response)) {
+      throw _failureFor(response);
+    }
+    final rows = _decodeList(response);
+    if (rows.isEmpty) {
+      // Row-level security hid the row, or the profile does not exist.
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    return _profileFrom(rows.first);
+  }
+
+  @override
   Future<AuthSession> selectRole({
     required AuthSession session,
     required UserRole role,
@@ -223,7 +310,16 @@ class SupabaseAuthService implements AuthService {
     return user is Map<String, dynamic> ? user : body;
   }
 
+  AccountProfile _profileFrom(Map<String, dynamic> row) => AccountProfile(
+    displayName: (row['display_name'] as String?) ?? '',
+    role: UserRole.fromName(row['role'] as String?),
+    phone: row['phone'] as String?,
+  );
+
   AuthFailure _failureFor(http.Response response) {
+    if (response.statusCode == 429) {
+      return const AuthFailure(AuthFailureReason.rateLimited);
+    }
     if (response.statusCode >= 500) {
       return const AuthFailure(AuthFailureReason.network);
     }
@@ -247,6 +343,8 @@ class SupabaseAuthService implements AuthService {
         AuthFailureReason.emailAlreadyRegistered,
       ),
       'weak_password' => const AuthFailure(AuthFailureReason.weakPassword),
+      'over_email_send_rate_limit' || 'over_request_rate_limit' =>
+        const AuthFailure(AuthFailureReason.rateLimited),
       _ => const AuthFailure(AuthFailureReason.unknown),
     };
   }
