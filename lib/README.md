@@ -8,6 +8,13 @@ Application source code.
 - `formatters.dart` contains shared display formatting such as UZS rent.
 - `welcome_screen.dart` is the initial screen.
 - `listing_details/` reads one listing by route ID and links to its landlord.
+- `listing_details/report_listing_screen.dart` submits a private listing report
+  and shows the signed-in student's own report statuses.
+- `data/landlord_feedback_repository.dart` stores landlord reviews and private
+  listing reports through the existing Supabase REST client, with in-memory
+  sample-mode storage for local UI flows.
+- `landlord_profile/` contains the landlord profile plus its active listings,
+  deterministic trust explanation, reviews, and student review form routes.
 - `search_results/` is the search-results screen and the sort / campus screen.
 - `listing_form/` holds the validated "Post a room" form, its rent parser, validators and submission data class.
 - `landlord_dashboard/` holds the landlord side of the app: the shared listing draft, its validation rules, the Uzbekistan phone rule, the listings repository, and the dashboard and My listings screens.

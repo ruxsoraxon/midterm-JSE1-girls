@@ -69,6 +69,11 @@ phone numbers. The `get_listing_contact_phone` RPC is authenticated and returns
 a landlord's phone only for a published listing. Do not expose report data or
 service credentials in the client.
 
+Landlord reviews are read through `public_landlord_reviews`; review inserts are
+student-only and unique per landlord/student. `listing_reports` is private to
+the submitting student, and the client has no permission to update moderation
+status. Apply the review/report feature migration before running those flows.
+
 Flutter repository tests use an injected mock HTTP client. Supabase policy
 changes should also be checked locally with anonymous and authenticated test
 identities before the steward deploys them. Normal Flutter tests do not depend

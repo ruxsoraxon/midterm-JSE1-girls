@@ -41,3 +41,23 @@ final landlordProfileProvider = Provider.family<LandlordProfile?, String>((
     trust: explainTrust(activePostingCount),
   );
 });
+
+/// Public listings are already restricted to published and available rows.
+final landlordActiveListingsProvider =
+    FutureProvider.family<List<Listing>, String>((ref, landlordId) async {
+      final listings = await ref.watch(loadListingsProvider.future);
+      return listings
+          .where(
+            (listing) =>
+                listing.landlordId == landlordId && listing.isAvailable,
+          )
+          .toList(growable: false);
+    });
+
+final landlordTrustExplanationProvider =
+    FutureProvider.family<TrustExplanation, String>((ref, landlordId) async {
+      final listings = await ref.watch(
+        landlordActiveListingsProvider(landlordId).future,
+      );
+      return explainTrust(listings.length);
+    });

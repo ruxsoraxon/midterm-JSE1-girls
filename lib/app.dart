@@ -11,9 +11,14 @@ import 'landlord_dashboard/landlord_dashboard_screen.dart';
 import 'landlord_dashboard/location_screen.dart';
 import 'landlord_dashboard/my_listings_screen.dart';
 import 'landlord_dashboard/rent_amenities_screen.dart';
+import 'landlord_profile/active_landlord_listings_screen.dart';
+import 'landlord_profile/landlord_reviews_screen.dart';
 import 'landlord_profile/landlord_profile_screen.dart';
+import 'landlord_profile/trust_explanation_screen.dart';
+import 'landlord_profile/write_landlord_review_screen.dart';
 import 'listing_details/contact_landlord_screen.dart';
 import 'listing_details/listing_details_screen.dart';
+import 'listing_details/report_listing_screen.dart';
 import 'listing_form/create_listing_form_screen.dart';
 import 'listing_form/listing_form_data.dart';
 import 'listing_form/listing_preview_screen.dart';
@@ -115,6 +120,37 @@ class App extends StatelessWidget {
         name: 'landlord-profile',
         builder: (context, state) =>
             LandlordProfileScreen(landlordId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/landlord/:id/listings',
+        name: 'landlord-active-listings',
+        builder: (context, state) => ActiveLandlordListingsScreen(
+          landlordId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/landlord/:id/trust',
+        name: 'landlord-trust-explanation',
+        builder: (context, state) =>
+            TrustExplanationScreen(landlordId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/landlord/:id/reviews',
+        name: 'landlord-reviews',
+        builder: (context, state) =>
+            LandlordReviewsScreen(landlordId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/landlord/:id/reviews/new',
+        name: 'write-landlord-review',
+        builder: (context, state) =>
+            WriteLandlordReviewScreen(landlordId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/listings/:id/report',
+        name: 'report-listing',
+        builder: (context, state) =>
+            ReportListingScreen(listingId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/sign-in',
