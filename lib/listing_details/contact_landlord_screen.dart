@@ -10,6 +10,7 @@ import '../data/listing_repository.dart';
 import '../models/listing.dart';
 import '../viewing_requests/viewing_request_providers.dart';
 import '../viewing_requests/viewing_request_validators.dart';
+import '../auth/auth_validators.dart';
 
 /// Injectable dialer callback so widget tests can assert `tel:` actions cleanly.
 final phoneDialerProvider = Provider<Future<bool> Function(Uri)>((ref) {
@@ -86,7 +87,7 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
           .read(contactRepositoryProvider)
           .saveStudentProfilePhone(
             session: session,
-            phone: _profilePhoneController.text,
+            phone: AuthValidators.normalizePhone(_profilePhoneController.text)!,
           );
       ref.invalidate(studentProfilePhoneProvider);
       if (!mounted) return;
@@ -303,7 +304,7 @@ class _ContactLandlordScreenState extends ConsumerState<ContactLandlordScreen> {
                               labelText: 'Your profile phone number',
                               hintText: 'e.g. +998 90 123 45 67',
                             ),
-                            validator: ViewingRequestValidators.validatePhone,
+                            validator: AuthValidators.validatePhone,
                           ),
                           const SizedBox(height: 12),
                           FilledButton(
