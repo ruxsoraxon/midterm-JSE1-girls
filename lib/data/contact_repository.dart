@@ -8,6 +8,7 @@ import '../models/listing.dart';
 import '../viewing_requests/viewing_request.dart';
 import 'listing_repository.dart';
 import 'supabase_listing_repository.dart';
+import '../auth/auth_validators.dart';
 
 class LandlordContactInfo {
   const LandlordContactInfo({
@@ -149,14 +150,21 @@ class ContactRepository {
     }
   }
 
-  /// Saves/updates the student's phone number on `public.profiles`.
+  /// Saves/updates the student's phone number on `public.profiles`. Only
+  /// Uzbekistan numbers are accepted, and they are stored as +998 plus nine
+  /// digits.
   Future<void> saveStudentProfilePhone({
     required AuthSession session,
     required String phone,
   }) async {
-    final trimmed = phone.trim();
+    final normalized = AuthValidators.normalizePhone(phone);
+    if (normalized == null) {
+      throw const ContactAccessException(
+        'Enter an Uzbekistan phone number, e.g. +998 90 123 45 67.',
+      );
+    }
     if (config == null) {
-      _localProfilePhones[session.userId] = trimmed;
+      _localProfilePhones[session.userId] = normalized;
       return;
     }
     final client = _clientFor(session.accessToken);
@@ -164,7 +172,7 @@ class ContactRepository {
       await client.update(
         'profiles',
         filters: {'id': 'eq.${session.userId}'},
-        values: {'phone': trimmed},
+        values: {'phone': normalized},
       );
     } finally {
       client.close();
