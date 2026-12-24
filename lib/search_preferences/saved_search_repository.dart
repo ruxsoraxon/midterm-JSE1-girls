@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/supabase_listing_repository.dart' show SupabaseConfig;
 import 'saved_search.dart';
 
-enum SavedSearchFailure { signInRequired, network, other }
+enum SavedSearchFailure { signInRequired, studentsOnly, network, other }
 
 class SavedSearchException implements Exception {
   const SavedSearchException(this.failure);
@@ -15,6 +15,8 @@ class SavedSearchException implements Exception {
 
   String get message => switch (failure) {
     SavedSearchFailure.signInRequired => 'Please sign in again.',
+    SavedSearchFailure.studentsOnly =>
+      'Only student accounts can save searches.',
     SavedSearchFailure.network =>
       'Could not reach the server. Check your connection and try again.',
     SavedSearchFailure.other => 'Something went wrong. Please try again.',
@@ -153,7 +155,7 @@ class _RequestFailed implements Exception {
 }
 
 /// Supabase mode: the `saved_searches` table. Row-level security limits every
-/// request to the signed-in account's own rows, using the account's access
+/// request to the own rows of a signed-in student, using the account's access
 /// token. It makes its own small requests, so it does not depend on the shared
 /// Supabase client.
 class SupabaseSavedSearchRepository implements SavedSearchRepository {
@@ -215,8 +217,13 @@ class SupabaseSavedSearchRepository implements SavedSearchRepository {
             throw const FormatException('Not a row.'),
       ];
     } on _RequestFailed catch (error) {
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      if (error.statusCode == 401) {
         throw const SavedSearchException(SavedSearchFailure.signInRequired);
+      }
+      // Row-level security refused it: not a student who finished role
+      // selection.
+      if (error.statusCode == 403) {
+        throw const SavedSearchException(SavedSearchFailure.studentsOnly);
       }
       throw const SavedSearchException(SavedSearchFailure.other);
     } on FormatException {

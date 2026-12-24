@@ -29,6 +29,9 @@ results are separate work.
 2. Typing in the search box, typing a rent limit (full UZS, or millions when "Millions" is selected) or
    tapping an audience chip updates its provider. Tapping the selected chip
    again deselects it; with no chip selected every category is shown.
+   While the rent is not a valid amount, the last valid limit stays applied, the
+   error names it, and "See results" is disabled. Only an empty field means no
+   limit.
 3. `exploreListingsProvider` recomputes and the list shows the matches.
    "Clear filters" resets rent and audience only, so the text search stays.
 4. Selecting a card passes the listing ID to the named details route.

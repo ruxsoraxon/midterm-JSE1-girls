@@ -7,6 +7,7 @@ import '../data/listing_sort.dart';
 import '../explore/explore_providers.dart';
 import '../explore/listing_card.dart';
 import '../formatters.dart';
+import 'results_view_toggle.dart';
 import 'search_results_providers.dart';
 
 /// Search results for the current Explore query and filters, with sorting and
@@ -22,12 +23,6 @@ class SearchResultsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Search results'),
         actions: [
-          IconButton(
-            key: const Key('results_map_button'),
-            tooltip: 'Show on map',
-            icon: const Icon(Icons.map_outlined),
-            onPressed: () => context.pushNamed('map-results'),
-          ),
           IconButton(
             key: const Key('results_filters_button'),
             tooltip: 'Filters',
@@ -48,6 +43,7 @@ class SearchResultsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ResultsViewToggle(selected: ResultsView.list),
             const _SearchSummary(),
             Expanded(
               child: results.when(

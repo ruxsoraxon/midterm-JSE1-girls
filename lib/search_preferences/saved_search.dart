@@ -11,6 +11,16 @@ class SavedSearchInput {
     this.campusId,
   });
 
+  /// The limits of the `saved_searches` table. Change them together with the
+  /// checks in the migration.
+  static const int maxNameLength = 60;
+  static const int maxQueryLength = 200;
+
+  /// Whether [text] fits the way Postgres `length()` counts: in code points. A
+  /// text field counts an emoji as one character, but it can be several here.
+  static bool fits(String text, int maxLength) =>
+      text.runes.length <= maxLength;
+
   final String name;
   final String query;
 

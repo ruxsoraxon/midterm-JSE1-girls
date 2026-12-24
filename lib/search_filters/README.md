@@ -11,7 +11,8 @@ and goes back to the results; leaving without Apply changes nothing.
 ## Files
 - `filters_screen.dart`: `FiltersScreen`.
 - `rent_limit_field.dart`: `RentLimitField`, the maximum-rent input with a UZS
-  / Millions menu. It reports the limit in UZS.
+  / Millions menu. It reports the limit in UZS, and separately whether the input
+  is valid, because null means "no limit".
 - `audience_chips.dart`: `AudienceChips`, the three audience chips (no "All").
 
 ## Main flow
@@ -21,6 +22,7 @@ and goes back to the results; leaving without Apply changes nothing.
    `CampusPicker` from `lib/search_results/`.
 3. "Apply" saves and returns. "Clear filters" drops the rent and audience
    filters and returns; the text search and the campus are kept, as on Explore.
+4. While the rent is not a valid amount, Apply is disabled.
 
 ## Testing
 `test/filters_screen_test.dart`.

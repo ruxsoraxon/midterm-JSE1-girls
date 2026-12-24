@@ -20,6 +20,8 @@ to see the approximate straight-line distance to each located listing.
   chips, the current sort and campus ("Distance from" with the university name
   in bold), and the list. It has separate loading, error (with Retry)
   and empty states.
+- `results_view_toggle.dart`: `ResultsViewToggle`, the List / Map choice shown at
+  the top of both the results list and the map.
 - `campus_picker.dart`: `CampusPicker`, the campus dropdown with its loading
   and retry states, shared by the sort screen, the Filters route and the
   saved-search editor.

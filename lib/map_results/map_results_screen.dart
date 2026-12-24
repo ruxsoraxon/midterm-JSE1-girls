@@ -8,6 +8,7 @@ import '../data/listing_repository.dart';
 import '../data/listing_sort.dart';
 import '../data/supabase_listing_repository.dart' show UniversityCampus;
 import '../formatters.dart';
+import '../search_results/results_view_toggle.dart';
 import '../search_results/search_results_providers.dart';
 import 'map_providers.dart';
 
@@ -139,98 +140,107 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: Stack(
+      body: Column(
         children: [
-          FlutterMap(
-            key: const Key('results_map'),
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _startCenter(campus, located),
-              initialZoom: campus != null ? _campusZoom : _defaultZoom,
-              initialCameraFit: campus != null ? null : _fitListings(located),
-              minZoom: 3,
-              maxZoom: 20,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-              ),
-            ),
-            children: [
-              if (config.hasApiKey)
-                TileLayer(
-                  urlTemplate: config.urlTemplate,
-                  userAgentPackageName: 'real_landlords_for_students',
-                  maxNativeZoom: 20,
-                  retinaMode: MediaQuery.devicePixelRatioOf(context) > 1,
-                  tileProvider: _tileProvider,
-                  errorTileCallback: (tile, error, stackTrace) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && !_tilesFailed) {
-                        setState(() => _tilesFailed = true);
-                      }
-                    });
-                  },
+          const ResultsViewToggle(selected: ResultsView.map),
+          Expanded(
+            child: Stack(
+              children: [
+                FlutterMap(
+                  key: const Key('results_map'),
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _startCenter(campus, located),
+                    initialZoom: campus != null ? _campusZoom : _defaultZoom,
+                    initialCameraFit: campus != null
+                        ? null
+                        : _fitListings(located),
+                    minZoom: 3,
+                    maxZoom: 20,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    ),
+                  ),
+                  children: [
+                    if (config.canLoadTiles)
+                      TileLayer(
+                        urlTemplate: config.urlTemplate,
+                        userAgentPackageName: 'real_landlords_for_students',
+                        maxNativeZoom: 20,
+                        retinaMode: MediaQuery.devicePixelRatioOf(context) > 1,
+                        tileProvider: _tileProvider,
+                        errorTileCallback: (tile, error, stackTrace) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted && !_tilesFailed) {
+                              setState(() => _tilesFailed = true);
+                            }
+                          });
+                        },
+                      ),
+                    MarkerLayer(
+                      markers: [
+                        if (campus != null)
+                          Marker(
+                            key: const Key('map_campus_marker'),
+                            point: _campusPoint(campus),
+                            width: 40,
+                            height: 40,
+                            child: Tooltip(
+                              message: campus.universityName,
+                              child: Icon(
+                                Icons.school,
+                                size: 32,
+                                color: Theme.of(context).colorScheme.tertiary,
+                              ),
+                            ),
+                          ),
+                        for (final result in located)
+                          Marker(
+                            key: Key('map_marker_${result.listing.id}'),
+                            point: LatLng(
+                              result.listing.latitude!,
+                              result.listing.longitude!,
+                            ),
+                            width: 104,
+                            height: 66,
+                            alignment: Alignment.topCenter,
+                            child: _ListingMarker(
+                              result: result,
+                              onTap: () => context.pushNamed(
+                                'listing-details',
+                                pathParameters: {'id': result.listing.id},
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    // Always visible, also while tiles load or fail.
+                    SafeArea(
+                      child: SimpleAttributionLayer(
+                        builder: (context) => const Text(
+                          mapAttributionText,
+                          key: Key('map_attribution'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              MarkerLayer(
-                markers: [
-                  if (campus != null)
-                    Marker(
-                      key: const Key('map_campus_marker'),
-                      point: _campusPoint(campus),
-                      width: 40,
-                      height: 40,
-                      child: Tooltip(
-                        message: campus.universityName,
-                        child: Icon(
-                          Icons.school,
-                          size: 32,
-                          color: Theme.of(context).colorScheme.tertiary,
-                        ),
-                      ),
-                    ),
-                  for (final result in located)
-                    Marker(
-                      key: Key('map_marker_${result.listing.id}'),
-                      point: LatLng(
-                        result.listing.latitude!,
-                        result.listing.longitude!,
-                      ),
-                      width: 104,
-                      height: 66,
-                      alignment: Alignment.topCenter,
-                      child: _ListingMarker(
-                        result: result,
-                        onTap: () => context.pushNamed(
-                          'listing-details',
-                          pathParameters: {'id': result.listing.id},
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              // Always visible, also while tiles load or fail.
-              SafeArea(
-                child: SimpleAttributionLayer(
-                  builder: (context) => const Text(
-                    mapAttributionText,
-                    key: Key('map_attribution'),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                  child: _MapStatus(
+                    results: results,
+                    shown: located.length,
+                    total: items.length,
+                    campus: campus,
+                    tilesOff: !config.canLoadTiles,
+                    tilesFailed: _tilesFailed,
+                    onRetry: () => ref.invalidate(loadListingsProvider),
+                    onFilters: () => context.pushNamed('filters'),
                   ),
                 ),
-              ),
-            ],
-          ),
-          Positioned(
-            top: 8,
-            left: 8,
-            right: 8,
-            child: _MapStatus(
-              results: results,
-              shown: located.length,
-              total: items.length,
-              campus: campus,
-              hasApiKey: config.hasApiKey,
-              tilesFailed: _tilesFailed,
-              onRetry: () => ref.invalidate(loadListingsProvider),
-              onFilters: () => context.pushNamed('filters'),
+              ],
             ),
           ),
         ],
@@ -309,7 +319,7 @@ class _MapStatus extends StatelessWidget {
     required this.shown,
     required this.total,
     required this.campus,
-    required this.hasApiKey,
+    required this.tilesOff,
     required this.tilesFailed,
     required this.onRetry,
     required this.onFilters,
@@ -319,7 +329,7 @@ class _MapStatus extends StatelessWidget {
   final int shown;
   final int total;
   final UniversityCampus? campus;
-  final bool hasApiKey;
+  final bool tilesOff;
   final bool tilesFailed;
   final VoidCallback onRetry;
   final VoidCallback onFilters;
@@ -389,9 +399,9 @@ class _MapStatus extends StatelessWidget {
           key: const Key('map_campus_label'),
           style: theme.textTheme.bodySmall,
         ),
-      if (!hasApiKey)
+      if (tilesOff)
         Text(
-          'Map tiles are off: run the app with '
+          'Map tiles need a key: run the app with '
           '--dart-define=STADIA_MAPS_API_KEY=<key>.',
           key: const Key('map_key_missing'),
           style: theme.textTheme.bodySmall?.copyWith(color: colors.error),

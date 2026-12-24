@@ -48,6 +48,14 @@ const _landlord = AuthSession(
   accessToken: 'token-3',
 );
 
+const _noRoleYet = AuthSession(
+  userId: 'user-3',
+  email: 'new@example.uz',
+  role: UserRole.student,
+  roleSelected: false,
+  accessToken: 'token-4',
+);
+
 class _FakeSession extends AuthSessionNotifier {
   _FakeSession(this._session);
 
@@ -84,6 +92,8 @@ GoRouter _router() => GoRouter(
       builder: (context, state) => const SearchResultsScreen(),
     ),
     stubRoute('/sign-in', 'sign-in', 'Sign in screen'),
+    stubRoute('/role-selection', 'role-selection', 'Role screen'),
+    stubRoute('/explore/map', 'map-results', 'Map screen'),
     stubRoute('/listings/:id', 'listing-details', 'Details'),
   ],
 );
@@ -392,6 +402,28 @@ void main() {
       );
     });
 
+    test('says students only after a 403', () async {
+      // What row-level security answers for a landlord or an account that has
+      // not finished role selection.
+      final repository = repositoryFor(
+        (request) async => http.Response(
+          '{"code":"42501","message":"new row violates row-level security"}',
+          403,
+        ),
+      );
+
+      await expectLater(
+        repository.create(_girlsNearA),
+        throwsA(
+          isA<SavedSearchException>().having(
+            (e) => e.failure,
+            'failure',
+            SavedSearchFailure.studentsOnly,
+          ),
+        ),
+      );
+    });
+
     test('reports a network failure', () async {
       final repository = repositoryFor(
         (request) async => throw http.ClientException('offline'),
@@ -460,6 +492,16 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('search_prefs_new_button')), findsNothing);
+    });
+
+    testWidgets('asks an account without a role to choose one', (tester) async {
+      await _pump(tester, session: _noRoleYet);
+
+      expect(find.byKey(const Key('search_prefs_role_needed')), findsOneWidget);
+      expect(find.byKey(const Key('search_prefs_new_button')), findsNothing);
+
+      await tapKey(tester, 'search_prefs_choose_role_button');
+      expect(find.text('Role screen'), findsOneWidget);
     });
 
     testWidgets('shows an empty state for a student with no searches', (
@@ -559,6 +601,91 @@ void main() {
 
       expect(find.text('Give this search a name.'), findsOneWidget);
       expect(await container.read(savedSearchesProvider.future), isEmpty);
+    });
+
+    testWidgets('an invalid rent blocks Save until it is corrected', (
+      tester,
+    ) async {
+      final store = InMemorySavedSearchStore();
+      await _seed(store, [_girlsNearA]);
+      final container = await _pump(tester, store: store);
+      final id = _firstId(await container.read(savedSearchesProvider.future));
+      Future<int?> savedRent() async => (await LocalSavedSearchRepository(
+        store,
+        'user-1',
+      ).list()).single.maxMonthlyRentUzs;
+
+      await tapKey(tester, 'search_edit_$id');
+      await tester.enterText(find.byKey(const Key('rent_limit_field')), '0');
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('saved_search_rent_invalid_note')),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'saved_search_save_button');
+      // The editor is still open and the saved limit was not dropped.
+      expect(find.text('Edit saved search'), findsOneWidget);
+      expect(await savedRent(), 3500000);
+
+      await tester.enterText(
+        find.byKey(const Key('rent_limit_field')),
+        '2000000',
+      );
+      await tester.pump();
+      await tapKey(tester, 'saved_search_save_button');
+      expect(find.text('Edit saved search'), findsNothing);
+      expect(await savedRent(), 2000000);
+    });
+
+    group('search text limit', () {
+      final queryField = find.byKey(const Key('saved_search_query_field'));
+
+      testWidgets('saves 200 characters and does not accept more', (
+        tester,
+      ) async {
+        final container = await _pump(tester);
+
+        await tapKey(tester, 'search_prefs_new_button');
+        await tester.enterText(queryField, 'a' * 201);
+        await _saveEditorAs(tester, 'Long');
+
+        final saved = await container.read(savedSearchesProvider.future);
+        expect(saved.single.query, 'a' * 200);
+      });
+
+      testWidgets('blocks a longer search that came from Explore', (
+        tester,
+      ) async {
+        final container = await _pump(
+          tester,
+          setUp: (container) =>
+              container.read(exploreQueryProvider.notifier).setQuery('a' * 201),
+        );
+
+        await tapKey(tester, 'search_prefs_new_button');
+        await tapKey(tester, 'saved_search_save_button');
+
+        expect(find.text('Use 200 characters or fewer.'), findsOneWidget);
+        expect(await container.read(savedSearchesProvider.future), isEmpty);
+
+        await tester.enterText(queryField, 'a' * 200);
+        await tester.pump();
+        await tapKey(tester, 'saved_search_save_button');
+        expect(
+          await container.read(savedSearchesProvider.future),
+          hasLength(1),
+        );
+      });
+
+      test('counts the way the database does', () {
+        expect(SavedSearchInput.fits('a' * 200, 200), isTrue);
+        expect(SavedSearchInput.fits('a' * 201, 200), isFalse);
+        // One emoji to a text field, five code points to Postgres.
+        const family = '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}';
+        expect(SavedSearchInput.fits(family * 40, 200), isTrue);
+        expect(SavedSearchInput.fits(family * 41, 200), isFalse);
+      });
     });
 
     testWidgets('edits a saved search, including campus and filters', (

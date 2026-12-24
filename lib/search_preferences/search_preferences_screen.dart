@@ -38,6 +38,13 @@ class SearchPreferencesScreen extends ConsumerWidget {
                 'when you sign in again.',
             action: _SignInButton(),
           ),
+          AuthSession(roleSelected: false) => const _Message(
+            key: Key('search_prefs_role_needed'),
+            icon: Icons.person_outline,
+            title: 'Choose your role first',
+            body: 'Saved searches are for student accounts.',
+            action: _ChooseRoleButton(),
+          ),
           AuthSession(role: UserRole.landlord) => const _Message(
             key: Key('search_prefs_students_only'),
             icon: Icons.person_outline,
@@ -60,6 +67,19 @@ class _SignInButton extends StatelessWidget {
       key: const Key('search_prefs_sign_in_button'),
       onPressed: () => context.pushNamed('sign-in'),
       child: const Text('Sign in'),
+    );
+  }
+}
+
+class _ChooseRoleButton extends StatelessWidget {
+  const _ChooseRoleButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      key: const Key('search_prefs_choose_role_button'),
+      onPressed: () => context.pushNamed('role-selection'),
+      child: const Text('Choose role'),
     );
   }
 }

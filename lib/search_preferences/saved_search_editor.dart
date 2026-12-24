@@ -45,6 +45,11 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
   late ListingAudience? _audience = widget.initial.audience;
   late String? _campusId = widget.initial.campusId;
   String? _nameError;
+  String? _queryError;
+
+  /// False while the rent field holds something that is not an amount. Save is
+  /// blocked then, so a typing mistake is never saved as "no rent limit".
+  bool _rentValid = true;
 
   @override
   void dispose() {
@@ -53,16 +58,31 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
     super.dispose();
   }
 
+  static String? _lengthError(String text, int maxLength) =>
+      SavedSearchInput.fits(text, maxLength)
+      ? null
+      : 'Use $maxLength characters or fewer.';
+
   void _save() {
     final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _nameError = 'Give this search a name.');
+    final query = _query.text.trim();
+    final nameError = name.isEmpty
+        ? 'Give this search a name.'
+        : _lengthError(name, SavedSearchInput.maxNameLength);
+    // The text can start too long: it is filled in from the Explore search,
+    // which has no limit.
+    final queryError = _lengthError(query, SavedSearchInput.maxQueryLength);
+    if (nameError != null || queryError != null) {
+      setState(() {
+        _nameError = nameError;
+        _queryError = queryError;
+      });
       return;
     }
     Navigator.of(context).pop(
       SavedSearchInput(
         name: name,
-        query: _query.text.trim(),
+        query: query,
         maxMonthlyRentUzs: _maxRent,
         audience: _audience,
         campusId: _campusId,
@@ -90,7 +110,7 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
           TextField(
             key: const Key('saved_search_name_field'),
             controller: _name,
-            maxLength: 60,
+            maxLength: SavedSearchInput.maxNameLength,
             decoration: InputDecoration(
               labelText: 'Name',
               errorText: _nameError,
@@ -103,15 +123,21 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
           TextField(
             key: const Key('saved_search_query_field'),
             controller: _query,
-            decoration: const InputDecoration(
+            maxLength: SavedSearchInput.maxQueryLength,
+            decoration: InputDecoration(
               labelText: 'Search text',
               hintText: 'District, title or amenity',
+              errorText: _queryError,
             ),
+            onChanged: (_) {
+              if (_queryError != null) setState(() => _queryError = null);
+            },
           ),
           const SizedBox(height: 16),
           RentLimitField(
             value: _maxRent,
             onChanged: (value) => setState(() => _maxRent = value),
+            onValidityChanged: (valid) => setState(() => _rentValid = valid),
           ),
           const SizedBox(height: 16),
           AudienceChips(
@@ -138,6 +164,17 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
             ),
           ],
           const SizedBox(height: 24),
+          if (!_rentValid) ...[
+            Text(
+              'Correct the maximum rent to save.',
+              key: const Key('saved_search_rent_invalid_note'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               Expanded(
@@ -151,7 +188,7 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
               Expanded(
                 child: FilledButton(
                   key: const Key('saved_search_save_button'),
-                  onPressed: _save,
+                  onPressed: _rentValid ? _save : null,
                   child: const Text('Save'),
                 ),
               ),

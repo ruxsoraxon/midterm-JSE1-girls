@@ -52,6 +52,15 @@ Future<void> _openFilters(WidgetTester tester) =>
 String _text(WidgetTester tester, String key) =>
     tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
 
+VoidCallback? _onApply(WidgetTester tester) => tester
+    .widget<FilledButton>(find.byKey(const Key('filters_apply_button')))
+    .onPressed;
+
+Future<void> _enterRent(WidgetTester tester, String text) async {
+  await tester.enterText(find.byKey(const Key('rent_limit_field')), text);
+  await tester.pump();
+}
+
 bool _chipSelected(WidgetTester tester, String key) =>
     tester.widget<ChoiceChip>(find.byKey(Key(key))).selected;
 
@@ -226,6 +235,98 @@ void main() {
     });
   });
 
+  group('an invalid maximum rent', () {
+    void setRent(ProviderContainer container) =>
+        container.read(exploreMaxRentProvider.notifier).setMaxRent(3500000);
+
+    testWidgets('blocks Apply and keeps the current limit', (tester) async {
+      final container = await _pump(tester, setUp: setRent);
+      await _openFilters(tester);
+
+      await _enterRent(tester, '0');
+
+      expect(
+        find.text('Enter an amount above 0, for example 3500000.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('filters_rent_invalid_note')),
+        findsOneWidget,
+      );
+      expect(_onApply(tester), isNull);
+
+      await tapKey(tester, 'filters_apply_button');
+      // Still on the Filters route, and nothing was applied.
+      expect(find.byKey(const Key('filters_apply_button')), findsOneWidget);
+      expect(container.read(exploreMaxRentProvider), 3500000);
+    });
+
+    testWidgets('can be corrected and applied', (tester) async {
+      final container = await _pump(tester, setUp: setRent);
+      await _openFilters(tester);
+
+      await _enterRent(tester, '0');
+      await _enterRent(tester, '2500000');
+      expect(find.byKey(const Key('filters_rent_invalid_note')), findsNothing);
+      await tapKey(tester, 'filters_apply_button');
+
+      expect(container.read(exploreMaxRentProvider), 2500000);
+    });
+
+    testWidgets('can be emptied, which applies no limit', (tester) async {
+      final container = await _pump(tester, setUp: setRent);
+      await _openFilters(tester);
+
+      await _enterRent(tester, '0');
+      await _enterRent(tester, '');
+      await tapKey(tester, 'filters_apply_button');
+
+      expect(container.read(exploreMaxRentProvider), isNull);
+      expect(find.text('Search results'), findsOneWidget);
+    });
+
+    testWidgets('can be dropped with Clear filters', (tester) async {
+      final container = await _pump(tester, setUp: setRent);
+      await _openFilters(tester);
+
+      await _enterRent(tester, '0');
+      await tapKey(tester, 'filters_clear_button');
+
+      expect(container.read(exploreMaxRentProvider), isNull);
+      expect(find.text('Search results'), findsOneWidget);
+    });
+
+    testWidgets('is emptied by changing the unit, which unblocks Apply', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _openFilters(tester);
+
+      await _enterRent(tester, '0');
+      await tapKey(tester, 'rent_limit_unit');
+      await tapKey(tester, 'rent_limit_unit_millions');
+
+      expect(_text(tester, 'rent_limit_field'), isEmpty);
+      expect(_onApply(tester), isNotNull);
+    });
+
+    testWidgets('is replaced by a saved search without a rent limit', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      await _openFilters(tester);
+      await _enterRent(tester, '0');
+      await tapKey(tester, 'filters_saved_searches_button');
+
+      container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
+      Navigator.of(tester.element(find.text('Preferences screen'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(_text(tester, 'rent_limit_field'), isEmpty);
+      expect(_onApply(tester), isNotNull);
+    });
+  });
+
   group('navigation to the new routes', () {
     testWidgets('Apply opens the results when Filters was opened directly', (
       tester,
@@ -275,7 +376,7 @@ void main() {
     testWidgets('the results open the map', (tester) async {
       await _pump(tester);
 
-      await tapKey(tester, 'results_map_button');
+      await tapKey(tester, 'results_view_map');
 
       expect(find.text('Map screen'), findsOneWidget);
     });

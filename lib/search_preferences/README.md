@@ -23,17 +23,22 @@ audience and campus.
 - `search_preferences_screen.dart`: `SearchPreferencesScreen`.
 
 ## Main flow
-1. Signed-out visitors are asked to sign in; landlord accounts are told this is
-   for students.
+1. Signed-out visitors are asked to sign in, accounts without a role are asked
+   to choose one, and landlord accounts are told this is for students.
 2. "New saved search" opens the editor filled with the current search.
 3. "Open" puts a saved search back into the Explore and campus providers and
    opens the results. "Edit" reopens the editor. "Remove" asks first.
-4. Failed requests show a message. A 401 or 403 says to sign in again.
+4. Save is disabled while the rent is not a valid amount. The name (60) and the
+   search text (200) have the same limits as the table.
+5. Failed requests show a message. A 401 says to sign in again. A 403 says that
+   only student accounts can save searches.
 
 ## Persistence
 Saved searches survive an app restart for the active account. The Supabase
 table comes from `supabase/migrations/20261220120000_saved_searches.sql`, which
-the migration steward deploys.
+the migration steward deploys. Its row-level security only lets students who
+finished role selection use their own rows, whatever the app shows.
 
 ## Testing
-`test/saved_search_test.dart`.
+`test/saved_search_test.dart`, and `supabase/tests/database/` for the policies
+(`supabase test db`).

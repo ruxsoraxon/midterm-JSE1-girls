@@ -29,7 +29,12 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
   late ListingAudience? _audience = ref.read(exploreAudienceProvider);
   late UniversityCampus? _campus = ref.read(selectedCampusProvider);
 
-  /// Changes when the draft is reloaded, so the campus field starts again.
+  /// False while the rent field holds something that is not an amount. Apply is
+  /// blocked then, so a typing mistake never becomes "no rent limit".
+  bool _rentValid = true;
+
+  /// Changes when the draft is reloaded, so the rent and campus fields start
+  /// again.
   int _draftVersion = 0;
 
   @override
@@ -80,6 +85,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
     setState(() {
       _query.text = ref.read(exploreQueryProvider);
       _maxRent = ref.read(exploreMaxRentProvider);
+      _rentValid = true;
       _audience = ref.read(exploreAudienceProvider);
       _campus = ref.read(selectedCampusProvider);
       _draftVersion++;
@@ -89,7 +95,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasFilters = _maxRent != null || _audience != null;
+    final hasFilters = _maxRent != null || _audience != null || !_rentValid;
 
     return Scaffold(
       appBar: AppBar(
@@ -140,8 +146,10 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
             ),
             const SizedBox(height: 8),
             RentLimitField(
+              key: ValueKey('rent_$_draftVersion'),
               value: _maxRent,
               onChanged: (value) => setState(() => _maxRent = value),
+              onValidityChanged: (valid) => setState(() => _rentValid = valid),
             ),
             const SizedBox(height: 16),
             AudienceChips(
@@ -160,16 +168,27 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
             ),
             const SizedBox(height: 12),
             CampusPicker(
-              key: ValueKey(_draftVersion),
+              key: ValueKey('campus_$_draftVersion'),
               selected: _campus,
               onSelected: (campus) => setState(() => _campus = campus),
             ),
             const SizedBox(height: 24),
             FilledButton(
               key: const Key('filters_apply_button'),
-              onPressed: _apply,
+              onPressed: _rentValid ? _apply : null,
               child: const Text('Apply'),
             ),
+            if (!_rentValid) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Correct the maximum rent to apply.',
+                key: const Key('filters_rent_invalid_note'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
           ],
         ),
       ),

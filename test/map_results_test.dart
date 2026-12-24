@@ -56,6 +56,7 @@ GoRouter _router() => GoRouter(
           Scaffold(body: Text('Details for ${state.pathParameters['id']}')),
     ),
     stubRoute('/explore/filters', 'filters', 'Filters screen'),
+    stubRoute('/explore/results', 'search-results', 'Results screen'),
   ],
 );
 
@@ -443,6 +444,16 @@ void main() {
       expect(find.byKey(const Key('map_marker_near')), findsOneWidget);
     });
 
+    testWidgets('loads tiles without a key on a local web page', (
+      tester,
+    ) async {
+      await _pump(tester, config: const MapTileConfig(isLocalWeb: true));
+
+      expect(find.byType(TileLayer), findsOneWidget);
+      expect(find.byKey(const Key('map_key_missing')), findsNothing);
+      expect(find.text(attribution), findsOneWidget);
+    });
+
     testWidgets('does not mention the missing key when one is set', (
       tester,
     ) async {
@@ -463,6 +474,29 @@ void main() {
       );
       expect(config.hasApiKey, isTrue);
       expect(const MapTileConfig().hasApiKey, isFalse);
+    });
+
+    test('leaves the key out of the URL on a local web page', () {
+      const local = MapTileConfig(isLocalWeb: true);
+      expect(local.canLoadTiles, isTrue);
+      expect(local.urlTemplate, isNot(contains('api_key')));
+
+      // A key is still used when there is one.
+      const withKey = MapTileConfig(apiKey: 'abc', isLocalWeb: true);
+      expect(withKey.urlTemplate, endsWith('?api_key=abc'));
+    });
+
+    test('only localhost in a browser counts as a local web page', () {
+      bool isLocal(String url, {bool isWeb = true}) =>
+          MapTileConfig.isLocalWebPage(Uri.parse(url), isWeb: isWeb);
+
+      expect(isLocal('http://localhost:5173/#/explore/map'), isTrue);
+      expect(isLocal('http://127.0.0.1:8080/'), isTrue);
+      expect(isLocal('https://rooms.example.uz/'), isFalse);
+      expect(isLocal('https://localhost.example.uz/'), isFalse);
+      // Mobile and desktop always need a key.
+      expect(isLocal('http://localhost:5173/', isWeb: false), isFalse);
+      expect(isLocal('file:///', isWeb: false), isFalse);
     });
 
     test('every map gets its own tile loader', () {
@@ -487,6 +521,16 @@ void main() {
   });
 
   group('navigation', () {
+    testWidgets('List opens the results when the map was opened directly', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      await tapKey(tester, 'results_view_list', settle: false);
+
+      expect(find.text('Results screen'), findsOneWidget);
+    });
+
     testWidgets('the Filters button opens the Filters route', (tester) async {
       await _pump(tester);
 
