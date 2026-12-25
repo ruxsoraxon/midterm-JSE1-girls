@@ -168,6 +168,16 @@ class _ListingDetails extends StatelessWidget {
           icon: const Icon(Icons.person_outline),
           label: const Text('View landlord profile'),
         ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          key: const Key('report_listing_button'),
+          onPressed: () => context.pushNamed(
+            'report-listing',
+            pathParameters: {'id': listing.id},
+          ),
+          icon: const Icon(Icons.flag_outlined),
+          label: const Text('Report this listing'),
+        ),
       ],
     );
   }

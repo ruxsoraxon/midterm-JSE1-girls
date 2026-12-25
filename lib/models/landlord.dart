@@ -26,8 +26,6 @@ class Landlord {
   final String phone;
   final bool isVerified;
   final String trustSummary;
-  final double rating;
-  final int reviewCount;
   final DateTime joinedAt;
   final String? avatarUrl;
 
@@ -37,8 +35,6 @@ class Landlord {
     required this.phone,
     required this.isVerified,
     required this.trustSummary,
-    required this.rating,
-    required this.reviewCount,
     required this.joinedAt,
     this.avatarUrl,
   });
@@ -50,8 +46,6 @@ class Landlord {
       phone: map['phone'] as String,
       isVerified: map['isVerified'] as bool? ?? false,
       trustSummary: map['trustSummary'] as String? ?? '',
-      rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
-      reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
       joinedAt: map['joinedAt'] is DateTime
           ? map['joinedAt'] as DateTime
           : DateTime.parse(map['joinedAt'] as String),
@@ -66,8 +60,6 @@ class Landlord {
       'phone': phone,
       'isVerified': isVerified,
       'trustSummary': trustSummary,
-      'rating': rating,
-      'reviewCount': reviewCount,
       'joinedAt': joinedAt.toIso8601String(),
       'avatarUrl': avatarUrl,
     };
@@ -79,8 +71,6 @@ class Landlord {
     String? phone,
     bool? isVerified,
     String? trustSummary,
-    double? rating,
-    int? reviewCount,
     DateTime? joinedAt,
     String? avatarUrl,
   }) {
@@ -90,8 +80,6 @@ class Landlord {
       phone: phone ?? this.phone,
       isVerified: isVerified ?? this.isVerified,
       trustSummary: trustSummary ?? this.trustSummary,
-      rating: rating ?? this.rating,
-      reviewCount: reviewCount ?? this.reviewCount,
       joinedAt: joinedAt ?? this.joinedAt,
       avatarUrl: avatarUrl ?? this.avatarUrl,
     );
@@ -106,8 +94,6 @@ class Landlord {
         other.phone == phone &&
         other.isVerified == isVerified &&
         other.trustSummary == trustSummary &&
-        other.rating == rating &&
-        other.reviewCount == reviewCount &&
         other.joinedAt == joinedAt &&
         other.avatarUrl == avatarUrl;
   }
@@ -119,8 +105,6 @@ class Landlord {
     phone,
     isVerified,
     trustSummary,
-    rating,
-    reviewCount,
     joinedAt,
     avatarUrl,
   );
