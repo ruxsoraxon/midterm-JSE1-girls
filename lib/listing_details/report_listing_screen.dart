@@ -45,6 +45,14 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
 
     setState(() => _submitting = true);
     try {
+      final existing = await ref
+          .read(landlordFeedbackRepositoryProvider)
+          .getMyReports(session: session);
+      if (existing.any((report) => report.listingId == widget.listingId)) {
+        throw const LandlordFeedbackException(
+          'You have already reported this listing.',
+        );
+      }
       await ref
           .read(landlordFeedbackRepositoryProvider)
           .submitReport(
@@ -59,6 +67,15 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not submit the report. Check your connection and try again.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -67,6 +84,16 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider);
+    final myReports = ref.watch(myListingReportsProvider);
+    ListingReport? existingReport;
+    if (myReports is AsyncData<List<ListingReport>>) {
+      for (final report in myReports.value) {
+        if (report.listingId == widget.listingId) {
+          existingReport = report;
+          break;
+        }
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Report listing')),
@@ -97,6 +124,19 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
                         padding: EdgeInsets.all(16),
                         child: Text(
                           'Report submitted. Current status: Pending.',
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (existingReport != null) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      key: const Key('existing_report_notice'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'You already reported this listing. '
+                          'Current status: ${existingReport.status}.',
                         ),
                       ),
                     ),
@@ -138,8 +178,14 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
                         const SizedBox(height: 16),
                         FilledButton(
                           key: const Key('submit_listing_report_button'),
-                          onPressed: _submitting ? null : _submit,
-                          child: const Text('Submit private report'),
+                          onPressed: _submitting || existingReport != null
+                              ? null
+                              : _submit,
+                          child: Text(
+                            existingReport == null
+                                ? 'Submit private report'
+                                : 'Already reported',
+                          ),
                         ),
                       ],
                     ),
@@ -150,7 +196,7 @@ class _ReportListingScreenState extends ConsumerState<ReportListingScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  _MyReports(reports: ref.watch(myListingReportsProvider)),
+                  _MyReports(reports: myReports),
                 ],
               ),
       ),

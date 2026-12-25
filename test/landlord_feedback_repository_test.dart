@@ -131,6 +131,10 @@ void main() {
 
         expect(request.url.path, '/rest/v1/listing_reports');
         expect(request.url.queryParameters['reporter_id'], 'eq.student-1');
+        if (request.url.queryParameters['select'] == 'id') {
+          expect(request.url.queryParameters['listing_id'], 'eq.listing-1');
+          return http.Response('[]', 200);
+        }
         expect(request.url.queryParameters['select'], contains('status'));
         return http.Response(
           jsonEncode([
@@ -159,9 +163,68 @@ void main() {
       );
       final reports = await repository.getMyReports(session: _student);
 
-      expect(requestNumber, 2);
+      expect(requestNumber, 3);
       expect(reports.single.status, 'pending');
       expect(reports.single.listingId, 'listing-1');
     },
   );
+
+  test('handles network and duplicate failures clearly', () async {
+    final duplicateClient = MockClient((request) async {
+      if (request.method == 'GET') {
+        return http.Response(
+          jsonEncode([
+            {'id': 'report-1'},
+          ]),
+          200,
+        );
+      }
+      return http.Response('', 409);
+    });
+    final duplicateRepository = LandlordFeedbackRepository(
+      config: _config,
+      httpClientFactory: () => duplicateClient,
+    );
+
+    await expectLater(
+      duplicateRepository.submitReport(
+        session: _student,
+        listingId: 'listing-1',
+        reason: 'Possible scam',
+        details: '',
+      ),
+      throwsA(
+        isA<LandlordFeedbackException>().having(
+          (error) => error.message,
+          'message',
+          'You have already reported this listing.',
+        ),
+      ),
+    );
+
+    final networkClient = MockClient(
+      (request) async =>
+          throw http.ClientException('The network is unavailable'),
+    );
+    final networkRepository = LandlordFeedbackRepository(
+      config: _config,
+      httpClientFactory: () => networkClient,
+    );
+
+    await expectLater(
+      networkRepository.submitReview(
+        session: _student,
+        landlordId: 'landlord-1',
+        rating: 4,
+        text: 'Network test.',
+      ),
+      throwsA(
+        isA<LandlordFeedbackException>().having(
+          (error) => error.message,
+          'message',
+          'Could not submit the review. Check your connection and try again.',
+        ),
+      ),
+    );
+  });
 }

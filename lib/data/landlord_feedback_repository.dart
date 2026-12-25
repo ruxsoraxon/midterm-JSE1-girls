@@ -171,7 +171,17 @@ class LandlordFeedbackRepository {
           'You have already reviewed this landlord.',
         );
       }
-      rethrow;
+      throw const LandlordFeedbackException(
+        'Could not submit the review. Check your connection and try again.',
+      );
+    } on http.ClientException {
+      throw const LandlordFeedbackException(
+        'Could not submit the review. Check your connection and try again.',
+      );
+    } on FormatException {
+      throw const LandlordFeedbackException(
+        'The review server returned an invalid response. Please try again.',
+      );
     } finally {
       client.close();
     }
@@ -196,6 +206,11 @@ class LandlordFeedbackRepository {
 
     if (config == null) {
       final reports = _localReports.putIfAbsent(session.userId, () => []);
+      if (reports.any((report) => report.listingId == listingId)) {
+        throw const LandlordFeedbackException(
+          'You have already reported this listing.',
+        );
+      }
       reports.insert(
         0,
         ListingReport(
@@ -212,6 +227,19 @@ class LandlordFeedbackRepository {
 
     final client = _clientFor(session.accessToken);
     try {
+      final existing = await client.select(
+        'listing_reports',
+        columns: 'id',
+        filters: {
+          'reporter_id': 'eq.${session.userId}',
+          'listing_id': 'eq.$listingId',
+        },
+      );
+      if (existing.isNotEmpty) {
+        throw const LandlordFeedbackException(
+          'You have already reported this listing.',
+        );
+      }
       await client.insert(
         'listing_reports',
         values: {
@@ -219,6 +247,25 @@ class LandlordFeedbackRepository {
           'reason': trimmedReason,
           'details': trimmedDetails,
         },
+      );
+    } on SupabaseRestException catch (error) {
+      if (error.statusCode == 409 ||
+          error.message.contains('23505') ||
+          error.message.contains('listing_reports_reporter_listing_unique')) {
+        throw const LandlordFeedbackException(
+          'You have already reported this listing.',
+        );
+      }
+      throw const LandlordFeedbackException(
+        'Could not submit the report. Check your connection and try again.',
+      );
+    } on http.ClientException {
+      throw const LandlordFeedbackException(
+        'Could not submit the report. Check your connection and try again.',
+      );
+    } on FormatException {
+      throw const LandlordFeedbackException(
+        'The report server returned an invalid response. Please try again.',
       );
     } finally {
       client.close();

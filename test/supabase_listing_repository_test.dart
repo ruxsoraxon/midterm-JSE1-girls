@@ -113,6 +113,39 @@ void main() {
     expect(campuses.single.latitude, 41.3);
   });
 
+  test('loads public landlord profile by UUID', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/rest/v1/public_landlord_profiles');
+      expect(
+        request.url.queryParameters['id'],
+        'eq.30000000-0000-0000-0000-000000000001',
+      );
+      return http.Response(
+        jsonEncode([
+          {
+            'id': '30000000-0000-0000-0000-000000000001',
+            'display_name': 'Hosted Landlord',
+            'avatar_path': null,
+            'is_verified': true,
+            'created_at': '2026-12-01T10:00:00Z',
+          },
+        ]),
+        200,
+      );
+    });
+    final repository = SupabaseListingRepository(
+      SupabaseRestClient(config: config, client: client),
+    );
+
+    final landlord = await repository.getLandlordProfile(
+      '30000000-0000-0000-0000-000000000001',
+    );
+
+    expect(landlord, isNotNull);
+    expect(landlord!.name, 'Hosted Landlord');
+    expect(landlord.isVerified, isTrue);
+  });
+
   test('surfaces REST authorization and server errors', () async {
     final client = MockClient(
       (request) async => http.Response('policy denied', 401),

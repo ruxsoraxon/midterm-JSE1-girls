@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/listing_repository.dart';
+import '../data/supabase_listing_repository.dart';
 import '../models/landlord.dart';
 import '../models/listing.dart';
 import 'trust_explanation.dart';
@@ -41,6 +42,30 @@ final landlordProfileProvider = Provider.family<LandlordProfile?, String>((
     trust: explainTrust(activePostingCount),
   );
 });
+
+final landlordProfileDetailsProvider =
+    FutureProvider.family<LandlordProfile?, String>((ref, landlordId) async {
+      final remote = ref.watch(supabaseListingRepositoryProvider);
+      if (remote == null) {
+        return ref.watch(landlordProfileProvider(landlordId));
+      }
+
+      final landlord = await remote.getLandlordProfile(landlordId);
+      if (landlord == null) return null;
+      final listings = await remote.getListings();
+      final ownedListings = listings
+          .where(
+            (listing) =>
+                listing.landlordId == landlordId && listing.isAvailable,
+          )
+          .toList(growable: false);
+      return LandlordProfile(
+        landlord: landlord,
+        listings: ownedListings,
+        activePostingCount: ownedListings.length,
+        trust: explainTrust(ownedListings.length),
+      );
+    });
 
 /// Public listings are already restricted to published and available rows.
 final landlordActiveListingsProvider =

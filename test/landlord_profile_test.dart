@@ -13,6 +13,7 @@ Future<void> pumpProfile(WidgetTester tester, String landlordId) async {
       child: MaterialApp(home: LandlordProfileScreen(landlordId: landlordId)),
     ),
   );
+  await tester.pumpAndSettle();
 }
 
 void main() {

@@ -107,6 +107,27 @@ create table public.listing_reports (
 create index listing_reports_reporter_idx
   on public.listing_reports (reporter_id, created_at desc);
 
+-- Existing environments may already contain repeated reports. Keep the
+-- newest row for each reporter/listing pair before enforcing uniqueness.
+with duplicate_report_rows as (
+  select id,
+    row_number() over (
+      partition by reporter_id, listing_id
+      order by created_at desc, id desc
+    ) as duplicate_number
+  from public.listing_reports
+)
+delete from public.listing_reports
+where id in (
+  select id
+  from duplicate_report_rows
+  where duplicate_number > 1
+);
+
+alter table public.listing_reports
+  add constraint listing_reports_reporter_listing_unique
+  unique (reporter_id, listing_id);
+
 alter table public.listing_reports enable row level security;
 
 create policy "Students can read their own listing reports"

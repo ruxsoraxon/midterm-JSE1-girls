@@ -225,6 +225,33 @@ void main() {
       },
     );
 
+    test('local report repository prevents duplicate reports', () async {
+      final repository = LandlordFeedbackRepository();
+
+      await repository.submitReport(
+        session: _student,
+        listingId: 'listing-1',
+        reason: 'Possible scam',
+        details: 'First report.',
+      );
+
+      await expectLater(
+        repository.submitReport(
+          session: _student,
+          listingId: 'listing-1',
+          reason: 'Other',
+          details: 'Second report.',
+        ),
+        throwsA(
+          isA<LandlordFeedbackException>().having(
+            (error) => error.message,
+            'message',
+            'You have already reported this listing.',
+          ),
+        ),
+      );
+    });
+
     testWidgets(
       'report submission confirms status and shows only own reports',
       (tester) async {
@@ -274,6 +301,34 @@ void main() {
         expect(otherReports, isEmpty);
       },
     );
+
+    testWidgets('existing report disables resubmission', (tester) async {
+      final repository = LandlordFeedbackRepository();
+      await repository.submitReport(
+        session: _student,
+        listingId: 'listing_1',
+        reason: 'Possible scam',
+        details: 'Existing report.',
+      );
+
+      await _pumpRoute(
+        tester,
+        '/listings/listing_1/report',
+        role: UserRole.student,
+        repository: repository,
+      );
+
+      expect(find.byKey(const Key('existing_report_notice')), findsOneWidget);
+      expect(find.text('Already reported'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const Key('submit_listing_report_button')),
+            )
+            .onPressed,
+        isNull,
+      );
+    });
 
     testWidgets('report route blocks landlord accounts', (tester) async {
       await _pumpRoute(

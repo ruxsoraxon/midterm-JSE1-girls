@@ -16,7 +16,7 @@ class LandlordProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(landlordProfileProvider(landlordId));
+    final profileState = ref.watch(landlordProfileDetailsProvider(landlordId));
     final session = ref.watch(authSessionProvider);
     final isOwnAccount = session?.userId == landlordId;
 
@@ -35,11 +35,28 @@ class LandlordProfileScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: profile != null
-            ? _ProfileBody(profile: profile)
-            : isOwnAccount
-            ? const _NewLandlordWelcome()
-            : const _NotFound(),
+        child: profileState.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Could not load this landlord profile.'),
+                TextButton(
+                  onPressed: () => ref.invalidate(
+                    landlordProfileDetailsProvider(landlordId),
+                  ),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (profile) => profile != null
+              ? _ProfileBody(profile: profile)
+              : isOwnAccount
+              ? const _NewLandlordWelcome()
+              : const _NotFound(),
+        ),
       ),
     );
   }
