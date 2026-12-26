@@ -19,6 +19,8 @@ audience and campus.
   requests and does not change the shared Supabase client).
 - `saved_search_providers.dart`: the store and repository providers and
   `savedSearchesProvider`, which rebuilds when the account changes.
+  `savedSearchOpensProvider` counts opened searches, so the Filters route knows
+  when to drop its draft.
 - `saved_search_editor.dart`: the editor sheet.
 - `search_preferences_screen.dart`: `SearchPreferencesScreen`.
 

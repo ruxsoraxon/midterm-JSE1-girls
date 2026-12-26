@@ -3,16 +3,43 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:real_landlords_for_students/auth/auth_models.dart';
+import 'package:real_landlords_for_students/auth/auth_providers.dart';
 import 'package:real_landlords_for_students/data/listing_sort.dart';
 import 'package:real_landlords_for_students/explore/explore_providers.dart';
 import 'package:real_landlords_for_students/models/listing.dart';
 import 'package:real_landlords_for_students/search_filters/filters_screen.dart';
+import 'package:real_landlords_for_students/search_preferences/saved_search.dart';
+import 'package:real_landlords_for_students/search_preferences/saved_search_providers.dart';
+import 'package:real_landlords_for_students/search_preferences/saved_search_repository.dart';
+import 'package:real_landlords_for_students/search_preferences/search_preferences_screen.dart';
 import 'package:real_landlords_for_students/search_results/search_results_providers.dart';
 import 'package:real_landlords_for_students/search_results/search_results_screen.dart';
 
 import 'support/search_test_fixtures.dart';
 
-GoRouter _router({String initialLocation = '/explore/results'}) => GoRouter(
+class _StudentSession extends AuthSessionNotifier {
+  @override
+  AuthSession? build() => const AuthSession(
+    userId: 'user-1',
+    email: 'student@example.uz',
+    role: UserRole.student,
+    roleSelected: true,
+    accessToken: 'token-1',
+  );
+}
+
+/// The real Search preferences route, for tests that open a saved search.
+final _preferencesRoute = GoRoute(
+  path: '/search-preferences',
+  name: 'search-preferences',
+  builder: (context, state) => const SearchPreferencesScreen(),
+);
+
+GoRouter _router({
+  String initialLocation = '/explore/results',
+  GoRoute? preferencesRoute,
+}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     GoRoute(
@@ -27,11 +54,12 @@ GoRouter _router({String initialLocation = '/explore/results'}) => GoRouter(
     ),
     stubRoute('/explore/results/sort', 'sort-results', 'Sort screen'),
     stubRoute('/explore/map', 'map-results', 'Map screen'),
-    stubRoute(
-      '/search-preferences',
-      'search-preferences',
-      'Preferences screen',
-    ),
+    preferencesRoute ??
+        stubRoute(
+          '/search-preferences',
+          'search-preferences',
+          'Preferences screen',
+        ),
     stubRoute('/listings/:id', 'listing-details', 'Details'),
   ],
 );
@@ -45,6 +73,12 @@ Future<ProviderContainer> _pump(
   _router(initialLocation: initialLocation),
   setUp: setUp,
 );
+
+/// Leaves the screen of type [T] with a back navigation.
+Future<void> _leave<T extends Widget>(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(T))).pop();
+  await tester.pumpAndSettle();
+}
 
 Future<void> _openFilters(WidgetTester tester) =>
     tapKey(tester, 'results_filters_button');
@@ -318,12 +352,86 @@ void main() {
       await _enterRent(tester, '0');
       await tapKey(tester, 'filters_saved_searches_button');
 
+      // What opening a saved search does.
       container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
+      container.read(savedSearchOpensProvider.notifier).record();
       Navigator.of(tester.element(find.text('Preferences screen'))).pop();
       await tester.pumpAndSettle();
 
       expect(_text(tester, 'rent_limit_field'), isEmpty);
       expect(_onApply(tester), isNotNull);
+    });
+  });
+
+  group('a draft and the saved searches', () {
+    // Nothing is applied, and the saved search has no filters either, so
+    // opening it does not change the shared search.
+    Future<(ProviderContainer, SavedSearch)> openWithDraft(
+      WidgetTester tester,
+    ) async {
+      final repository = LocalSavedSearchRepository(
+        InMemorySavedSearchStore(),
+        'user-1',
+      );
+      final saved = await repository.create(
+        const SavedSearchInput(name: 'Everything'),
+      );
+      final container = await pumpRouterApp(
+        tester,
+        _router(preferencesRoute: _preferencesRoute),
+        overrides: [
+          authSessionProvider.overrideWith(_StudentSession.new),
+          savedSearchRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      await _openFilters(tester);
+      await tester.enterText(
+        find.byKey(const Key('filters_query_field')),
+        'draft',
+      );
+      await _enterRent(tester, '2500000');
+      await tester.tap(find.byKey(const Key('filters_audience_girls')));
+      await tester.pump();
+      await chooseCampus(tester, 'Campus A University');
+      await tapKey(tester, 'filters_saved_searches_button');
+      return (container, saved);
+    }
+
+    testWidgets('opening a search equal to the applied one drops the draft', (
+      tester,
+    ) async {
+      final (container, saved) = await openWithDraft(tester);
+
+      await tapKey(tester, 'search_open_${saved.id}');
+      await _leave<SearchResultsScreen>(tester);
+      await _leave<SearchPreferencesScreen>(tester);
+
+      expect(_text(tester, 'filters_query_field'), isEmpty);
+      expect(_text(tester, 'rent_limit_field'), isEmpty);
+      expect(_chipSelected(tester, 'filters_audience_girls'), isFalse);
+      expect(campusFieldText(tester), isEmpty);
+
+      // Apply keeps the opened search instead of the old draft.
+      await tapKey(tester, 'filters_apply_button');
+      expect(container.read(exploreQueryProvider), isEmpty);
+      expect(container.read(exploreMaxRentProvider), isNull);
+      expect(container.read(exploreAudienceProvider), isNull);
+      expect(container.read(selectedCampusProvider), isNull);
+      expect(titlesInOrder(tester), hasLength(4));
+    });
+
+    testWidgets('returning without opening a search keeps the draft', (
+      tester,
+    ) async {
+      await openWithDraft(tester);
+
+      await _leave<SearchPreferencesScreen>(tester);
+
+      expect(_text(tester, 'filters_query_field'), 'draft');
+      expect(_text(tester, 'rent_limit_field'), '2500000');
+      expect(_chipSelected(tester, 'filters_audience_girls'), isTrue);
+      expect(campusFieldText(tester), 'Campus A University');
     });
   });
 
@@ -361,6 +469,7 @@ void main() {
       container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
       container.read(exploreMaxRentProvider.notifier).setMaxRent(2500000);
       container.read(selectedCampusProvider.notifier).clear();
+      container.read(savedSearchOpensProvider.notifier).record();
       Navigator.of(tester.element(find.text('Preferences screen'))).pop();
       await tester.pumpAndSettle();
 

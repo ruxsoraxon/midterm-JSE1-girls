@@ -120,6 +120,37 @@ void main() {
       expect(find.text('Details for mid'), findsOneWidget);
     });
 
+    for (final campus in [null, testCampusA]) {
+      final name = campus == null ? 'no campus' : 'with a distance label';
+      testWidgets('the pin tip is on the listing\'s coordinates, $name', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          setUp: (container) {
+            if (campus == null) return;
+            container.read(selectedCampusProvider.notifier).select(campus);
+          },
+        );
+
+        final camera = _camera(tester);
+        final point =
+            tester.getTopLeft(find.byKey(const Key('results_map'))) +
+            camera.latLngToScreenOffset(const LatLng(41.3200, 69.2929));
+        final icon = tester.getRect(
+          find.descendant(
+            of: find.byKey(const Key('map_marker_near')),
+            matching: find.byIcon(Icons.location_on),
+          ),
+        );
+        // The icon is drawn on a 24-unit grid and its tip is at 22.
+        final tip = icon.topCenter + Offset(0, icon.height * 22 / 24);
+
+        expect(tip.dx, closeTo(point.dx, 0.5));
+        expect(tip.dy, closeTo(point.dy, 0.5));
+      });
+    }
+
     testWidgets('the empty part of a marker box takes no taps', (tester) async {
       await _pump(tester);
 

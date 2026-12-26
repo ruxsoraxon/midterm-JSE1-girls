@@ -201,9 +201,9 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
                               result.listing.latitude!,
                               result.listing.longitude!,
                             ),
-                            width: 104,
-                            height: 66,
-                            alignment: Alignment.topCenter,
+                            width: _ListingMarker.width,
+                            height: _ListingMarker.height,
+                            alignment: _ListingMarker.alignment,
                             child: _ListingMarker(
                               result: result,
                               onTap: () => context.pushNamed(
@@ -252,6 +252,22 @@ class _MapResultsScreenState extends ConsumerState<MapResultsScreen> {
 /// One listing on the map: a pin, and the distance when a campus is selected.
 class _ListingMarker extends StatelessWidget {
   const _ListingMarker({required this.result, required this.onTap});
+
+  static const double width = 104;
+  static const double height = 66;
+  static const double _pinSize = 36;
+
+  /// Puts the tip of the pin on the coordinates. The pin is at the bottom of
+  /// the box, but its tip is 2/24 of the icon size above the icon's lower edge.
+  ///
+  /// flutter_map's alignment says where the box goes relative to the point, so
+  /// this is almost [Alignment.topCenter] (the whole box above the point).
+  static final Alignment alignment = Marker.computePixelAlignment(
+    width: width,
+    height: height,
+    left: width / 2,
+    top: height - _pinSize * 2 / 24,
+  );
 
   final SearchResult result;
   final VoidCallback onTap;
@@ -303,7 +319,7 @@ class _ListingMarker extends StatelessWidget {
                   ),
                 ),
               ),
-            Icon(Icons.location_on, size: 36, color: colors.primary),
+            Icon(Icons.location_on, size: _pinSize, color: colors.primary),
           ],
         ),
       ),

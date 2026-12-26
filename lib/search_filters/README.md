@@ -22,7 +22,10 @@ and goes back to the results; leaving without Apply changes nothing.
    `CampusPicker` from `lib/search_results/`.
 3. "Apply" saves and returns. "Clear filters" drops the rent and audience
    filters and returns; the text search and the campus are kept, as on Explore.
-4. While the rent is not a valid amount, Apply is disabled.
+4. Opening a saved search from here replaces the draft on return, even when it
+   equals the search that was already applied. Coming back without opening one
+   keeps the draft.
+5. While the rent is not a valid amount, Apply is disabled.
 
 ## Testing
 `test/filters_screen_test.dart`.

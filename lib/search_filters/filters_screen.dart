@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/supabase_listing_repository.dart' show UniversityCampus;
 import '../explore/explore_providers.dart';
 import '../models/listing.dart';
+import '../search_preferences/saved_search_providers.dart';
 import '../search_results/campus_picker.dart';
 import '../search_results/search_results_providers.dart';
 import 'audience_chips.dart';
@@ -68,20 +69,13 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
     }
   }
 
-  (String, int?, ListingAudience?, String?) _sharedSearch() => (
-    ref.read(exploreQueryProvider),
-    ref.read(exploreMaxRentProvider),
-    ref.read(exploreAudienceProvider),
-    ref.read(selectedCampusProvider)?.id,
-  );
-
-  /// Opens the saved searches. Opening one changes the shared search, so the
-  /// draft is reloaded on return: Apply would otherwise put the old search
-  /// back. If nothing changed, the draft is kept.
+  /// Opens the saved searches. If one was opened there, the draft is reloaded
+  /// on return, also when it equals the search that was already applied: Apply
+  /// would otherwise undo that choice. If none was opened, the draft is kept.
   Future<void> _openSavedSearches() async {
-    final before = _sharedSearch();
+    final opensBefore = ref.read(savedSearchOpensProvider);
     await context.pushNamed('search-preferences');
-    if (!mounted || _sharedSearch() == before) return;
+    if (!mounted || ref.read(savedSearchOpensProvider) == opensBefore) return;
     setState(() {
       _query.text = ref.read(exploreQueryProvider);
       _maxRent = ref.read(exploreMaxRentProvider);

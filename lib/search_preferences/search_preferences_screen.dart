@@ -205,6 +205,7 @@ class _SavedSearchList extends ConsumerWidget {
     } else {
       ref.read(selectedCampusProvider.notifier).select(campus);
     }
+    ref.read(savedSearchOpensProvider.notifier).record();
     context.pushNamed('search-results');
   }
 

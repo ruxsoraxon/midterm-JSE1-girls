@@ -95,6 +95,21 @@ class SavedSearchesNotifier extends AsyncNotifier<List<SavedSearch>> {
   }
 }
 
+/// Counts how often a saved search was opened. A screen under the Search
+/// preferences route compares it before and after, because the search itself
+/// can not tell: the opened search may equal the one that was already applied.
+class SavedSearchOpensNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void record() => state++;
+}
+
+final savedSearchOpensProvider =
+    NotifierProvider<SavedSearchOpensNotifier, int>(
+      SavedSearchOpensNotifier.new,
+    );
+
 /// No automatic retry: a failed load shows an error with a Retry button.
 final savedSearchesProvider =
     AsyncNotifierProvider<SavedSearchesNotifier, List<SavedSearch>>(
