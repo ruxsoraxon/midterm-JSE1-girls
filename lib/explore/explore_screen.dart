@@ -28,11 +28,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   _RentUnit _rentUnit = _RentUnit.uzs;
   bool _rentInvalid = false;
 
+  /// The limit the rent field currently stands for.
+  int? _fieldRent;
+
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: ref.read(exploreQueryProvider));
     final maxRent = ref.read(exploreMaxRentProvider);
+    _fieldRent = maxRent;
     _rentController = TextEditingController(
       text: maxRent == null ? '' : _rentText(maxRent, _RentUnit.uzs),
     );
@@ -69,11 +73,34 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _onRentChanged(String value) {
     final rent = _parseRent(value);
-    setState(() => _rentInvalid = value.trim().isNotEmpty && rent == null);
+    final invalid = value.trim().isNotEmpty && rent == null;
+    setState(() => _rentInvalid = invalid);
+    // Only an empty field means "no limit". A typing mistake keeps the last
+    // valid limit, so it never shows rooms above it.
+    if (invalid) return;
+    _fieldRent = rent;
     ref.read(exploreMaxRentProvider.notifier).setMaxRent(rent);
   }
 
-  /// Switches the unit and rewrites the field so the filter does not change.
+  /// The error under the rent field. It names the limit that is still applied,
+  /// because the field no longer shows it.
+  String _rentError(int? appliedRent) {
+    final hint = _rentUnit == _RentUnit.millions
+        ? 'Enter millions above 0, for example 3.5.'
+        : 'Enter an amount above 0, for example 3500000.';
+    return appliedRent == null
+        ? hint
+        : '$hint Still showing up to ${formatRentUzs(appliedRent)}.';
+  }
+
+  /// Opens the results, unless the rent has to be corrected first.
+  void _seeResults() {
+    if (_rentInvalid) return;
+    context.pushNamed('search-results');
+  }
+
+  /// Switches the unit and rewrites the field so the filter does not change. An
+  /// invalid input is replaced by the limit that is still applied.
   void _changeRentUnit(_RentUnit unit) {
     if (unit == _rentUnit) return;
     final rent = ref.read(exploreMaxRentProvider);
@@ -87,6 +114,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   /// Resets the rent and audience filters. The text search is left as it is.
   void _clearFilters() {
     _rentController.clear();
+    _fieldRent = null;
     setState(() => _rentInvalid = false);
     ref.read(exploreMaxRentProvider.notifier).clear();
     ref.read(exploreAudienceProvider.notifier).clear();
@@ -95,6 +123,26 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void _clearSearch() {
     _controller.clear();
     ref.read(exploreQueryProvider.notifier).clear();
+  }
+
+  bool get _fieldsMatchSearch =>
+      _controller.text == ref.read(exploreQueryProvider) &&
+      _fieldRent == ref.read(exploreMaxRentProvider);
+
+  /// The Filters route and saved searches change the same search. This writes
+  /// those changes into the text fields, so they never show an old value.
+  void _syncFields() {
+    if (!mounted || _fieldsMatchSearch) return;
+    final query = ref.read(exploreQueryProvider);
+    final rent = ref.read(exploreMaxRentProvider);
+    if (_controller.text != query) _controller.text = query;
+    if (_fieldRent != rent) {
+      setState(() {
+        _fieldRent = rent;
+        _rentInvalid = false;
+        _rentController.text = rent == null ? '' : _rentText(rent, _rentUnit);
+      });
+    }
   }
 
   @override
@@ -107,6 +155,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final hasFilters = ref.watch(exploreHasFiltersProvider);
     final inMillions = _rentUnit == _RentUnit.millions;
     final savedCount = ref.watch(savedListingIdsProvider).length;
+    if (!_fieldsMatchSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncFields());
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -158,7 +209,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       onChanged: (value) => ref
                           .read(exploreQueryProvider.notifier)
                           .setQuery(value),
-                      onSubmitted: (_) => context.pushNamed('search-results'),
+                      onSubmitted: (_) => _seeResults(),
                     ),
                   ),
                   // Filter section: label, the one "Clear filters" action,
@@ -175,7 +226,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               style: theme.textTheme.labelLarge,
                             ),
                           ),
-                          if (hasFilters)
+                          if (hasFilters || _rentInvalid)
                             TextButton(
                               key: const Key('explore_clear_filters_button'),
                               onPressed: _clearFilters,
@@ -213,14 +264,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             ? 'Amount in millions of UZS'
                             : 'Amount in UZS',
                         helperMaxLines: 2,
-                        errorText: _rentInvalid
-                            ? (inMillions
-                                  ? 'Enter millions above 0, for '
-                                        'example 3.5.'
-                                  : 'Enter an amount above 0, for '
-                                        'example 3500000.')
-                            : null,
-                        errorMaxLines: 2,
+                        errorText: _rentInvalid ? _rentError(maxRent) : null,
+                        errorMaxLines: 3,
                       ),
                       onChanged: _onRentChanged,
                     ),
@@ -252,9 +297,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       width: double.infinity,
                       child: FilledButton.icon(
                         key: const Key('explore_see_results_button'),
-                        onPressed: () => context.pushNamed('search-results'),
+                        onPressed: _rentInvalid ? null : _seeResults,
                         icon: const Icon(Icons.manage_search),
-                        label: const Text('Sort the results'),
+                        label: const Text('See results'),
                       ),
                     ),
                   ),

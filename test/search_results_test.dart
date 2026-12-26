@@ -12,6 +12,7 @@ import 'package:real_landlords_for_students/data/supabase_listing_repository.dar
 import 'package:real_landlords_for_students/explore/explore_providers.dart';
 import 'package:real_landlords_for_students/explore/explore_screen.dart';
 import 'package:real_landlords_for_students/models/listing.dart';
+import 'package:real_landlords_for_students/search_results/results_view_toggle.dart';
 import 'package:real_landlords_for_students/search_results/search_results_providers.dart';
 import 'package:real_landlords_for_students/search_results/search_results_screen.dart';
 import 'package:real_landlords_for_students/search_results/sort_results_screen.dart';
@@ -125,6 +126,18 @@ GoRouter _testRouter({String initialLocation = '/explore/results'}) {
         path: '/explore/results/sort',
         name: 'sort-results',
         builder: (context, state) => const SortResultsScreen(),
+      ),
+      GoRoute(
+        path: '/explore/map',
+        name: 'map-results',
+        builder: (context, state) => const Scaffold(
+          body: Column(
+            children: [
+              ResultsViewToggle(selected: ResultsView.map),
+              Text('Map screen'),
+            ],
+          ),
+        ),
       ),
       GoRoute(
         path: '/listings/:id',
@@ -705,14 +718,50 @@ void main() {
       expect(find.text('Details for mid'), findsOneWidget);
     });
 
+    testWidgets('List and Map switch between the two views', (tester) async {
+      await _pump(tester);
+      expect(find.text('List'), findsOneWidget);
+      expect(find.text('Map'), findsOneWidget);
+
+      await _tapKey(tester, 'results_view_map');
+      expect(find.text('Map screen'), findsOneWidget);
+
+      await _tapKey(tester, 'results_view_list');
+      expect(find.text('Map screen'), findsNothing);
+      expect(find.text('Search results'), findsOneWidget);
+    });
+
     testWidgets('opens the results from Explore', (tester) async {
       await _pump(tester, initialLocation: '/explore');
+      expect(find.text('See results'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('explore_see_results_button')));
       await tester.pumpAndSettle();
 
       expect(find.text('Search results'), findsOneWidget);
       expect(find.byKey(const Key('results_sort_button')), findsOneWidget);
+    });
+
+    testWidgets('keyboard search waits for a valid rent on Explore', (
+      tester,
+    ) async {
+      await _pump(tester, initialLocation: '/explore');
+      final rentField = find.byKey(const Key('explore_max_rent_field'));
+      final searchField = find.byKey(const Key('explore_search_field'));
+
+      await tester.enterText(rentField, '0');
+      await tester.pump();
+      await tester.showKeyboard(searchField);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('Search results'), findsNothing);
+
+      await tester.enterText(rentField, '3000000');
+      await tester.pump();
+      await tester.showKeyboard(searchField);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('Search results'), findsOneWidget);
     });
 
     testWidgets('shows the Explore search and filters on the results', (

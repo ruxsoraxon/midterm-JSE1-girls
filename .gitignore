@@ -37,6 +37,7 @@ migrate_working_dir/
 **/.env
 **/.env.*
 !**/.env.example
+**/env.json
 
 # Supabase CLI local state
 supabase/.temp/

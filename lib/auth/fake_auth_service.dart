@@ -33,7 +33,6 @@ class FakeAuthService implements AuthService {
   final List<String> confirmationResends = [];
 
   final Map<String, _FakeAccount> _accounts = {};
-  int _nextId = 1;
 
   /// Test helper: what opening the confirmation link in the email does.
   void confirmEmail(String email) {
@@ -91,7 +90,9 @@ class FakeAuthService implements AuthService {
       throw const AuthFailure(AuthFailureReason.emailAlreadyRegistered);
     }
     final account = _FakeAccount(
-      id: 'user-${_nextId++}',
+      // From the email, not a counter: a counter starts again with every app
+      // run, so a new person would get the ID (and saved data) of someone else.
+      id: 'user-$key',
       email: key,
       password: password,
       confirmed: !requireEmailConfirmation,
