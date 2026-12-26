@@ -41,6 +41,7 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
   late final TextEditingController _query = TextEditingController(
     text: widget.initial.query,
   );
+  final FocusNode _nameFocus = FocusNode();
   late int? _maxRent = widget.initial.maxMonthlyRentUzs;
   late ListingAudience? _audience = widget.initial.audience;
   late String? _campusId = widget.initial.campusId;
@@ -54,8 +55,18 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
     _query.dispose();
     super.dispose();
+  }
+
+  /// Empties the name and puts the cursor in it, ready for a new one.
+  void _clearName() {
+    setState(() {
+      _name.clear();
+      _nameError = null;
+    });
+    _nameFocus.requestFocus();
   }
 
   static String? _lengthError(String text, int maxLength) =>
@@ -110,14 +121,22 @@ class _SavedSearchEditorState extends ConsumerState<_SavedSearchEditor> {
           TextField(
             key: const Key('saved_search_name_field'),
             controller: _name,
+            focusNode: _nameFocus,
             maxLength: SavedSearchInput.maxNameLength,
             decoration: InputDecoration(
               labelText: 'Name',
               errorText: _nameError,
+              suffixIcon: _name.text.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const Key('saved_search_name_clear'),
+                      tooltip: 'Clear name',
+                      icon: const Icon(Icons.close),
+                      onPressed: _clearName,
+                    ),
             ),
-            onChanged: (_) {
-              if (_nameError != null) setState(() => _nameError = null);
-            },
+            // Always rebuilds: the clear button follows the text.
+            onChanged: (_) => setState(() => _nameError = null),
           ),
           const SizedBox(height: 8),
           TextField(

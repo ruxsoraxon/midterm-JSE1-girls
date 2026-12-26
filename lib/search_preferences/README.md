@@ -27,7 +27,8 @@ audience and campus.
 ## Main flow
 1. Signed-out visitors are asked to sign in, accounts without a role are asked
    to choose one, and landlord accounts are told this is for students.
-2. "New saved search" opens the editor filled with the current search.
+2. "New saved search" opens the editor filled with the current search. The
+   X in the name field clears the suggested name.
 3. "Open" puts a saved search back into the Explore and campus providers and
    opens the results. "Edit" reopens the editor. "Remove" asks first.
 4. Save is disabled while the rent is not a valid amount. The name (60) and the

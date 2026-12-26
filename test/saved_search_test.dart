@@ -587,6 +587,32 @@ void main() {
       );
     });
 
+    testWidgets('the X clears the suggested name for a new one', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      final nameField = find.byKey(const Key('saved_search_name_field'));
+      final clearButton = find.byKey(const Key('saved_search_name_clear'));
+      TextField field() => tester.widget<TextField>(nameField);
+
+      await tapKey(tester, 'search_prefs_new_button');
+      expect(field().controller!.text, 'My search');
+
+      await tapKey(tester, 'saved_search_name_clear');
+      expect(field().controller!.text, isEmpty);
+      expect(field().focusNode!.hasFocus, isTrue);
+      // Nothing left to clear.
+      expect(clearButton, findsNothing);
+
+      await tester.enterText(nameField, 'Near work');
+      await tester.pump();
+      expect(clearButton, findsOneWidget);
+
+      await tapKey(tester, 'saved_search_save_button');
+      final saved = await container.read(savedSearchesProvider.future);
+      expect(saved.single.name, 'Near work');
+    });
+
     testWidgets('needs a name to save', (tester) async {
       final container = await _pump(tester);
 
