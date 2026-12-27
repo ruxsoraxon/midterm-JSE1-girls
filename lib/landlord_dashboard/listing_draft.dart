@@ -15,6 +15,8 @@ class ListingDraft {
     this.audience = ListingAudience.studentsWelcome,
     this.photos = const [],
     this.uploadedPhotoUrls = const [],
+    this.initialPhotoUrls = const [],
+    this.pendingDeletedPhotoUrls = const [],
     this.address = '',
     this.latitude,
     this.longitude,
@@ -33,6 +35,8 @@ class ListingDraft {
   final ListingAudience audience;
   final List<ListingPhoto> photos;
   final List<String> uploadedPhotoUrls;
+  final List<String> initialPhotoUrls;
+  final List<String> pendingDeletedPhotoUrls;
   final String address;
   final double? latitude;
   final double? longitude;
@@ -58,6 +62,7 @@ class ListingDraft {
       roomCount: listing.roomCount,
       audience: listing.forWhom,
       uploadedPhotoUrls: List<String>.unmodifiable(listing.photoUrls),
+      initialPhotoUrls: List<String>.unmodifiable(listing.photoUrls),
       address: listing.address,
       latitude: listing.latitude,
       longitude: listing.longitude,
@@ -98,6 +103,8 @@ class ListingDraft {
     ListingAudience? audience,
     List<ListingPhoto>? photos,
     List<String>? uploadedPhotoUrls,
+    List<String>? initialPhotoUrls,
+    List<String>? pendingDeletedPhotoUrls,
     String? address,
     double? latitude,
     double? longitude,
@@ -120,6 +127,9 @@ class ListingDraft {
       audience: audience ?? this.audience,
       photos: photos ?? this.photos,
       uploadedPhotoUrls: uploadedPhotoUrls ?? this.uploadedPhotoUrls,
+      initialPhotoUrls: initialPhotoUrls ?? this.initialPhotoUrls,
+      pendingDeletedPhotoUrls:
+          pendingDeletedPhotoUrls ?? this.pendingDeletedPhotoUrls,
       address: address ?? this.address,
       latitude: clearCoordinates ? null : (latitude ?? this.latitude),
       longitude: clearCoordinates ? null : (longitude ?? this.longitude),
@@ -228,8 +238,17 @@ class ListingDraftNotifier extends Notifier<ListingDraft> {
     if (index < 0 || index >= state.uploadedPhotoUrls.length) {
       return;
     }
-    final next = [...state.uploadedPhotoUrls]..removeAt(index);
-    state = state.copyWith(uploadedPhotoUrls: List<String>.unmodifiable(next));
+    final next = [...state.uploadedPhotoUrls];
+    final removed = next.removeAt(index);
+    final pending = [...state.pendingDeletedPhotoUrls];
+    if (state.initialPhotoUrls.contains(removed) &&
+        !pending.contains(removed)) {
+      pending.add(removed);
+    }
+    state = state.copyWith(
+      uploadedPhotoUrls: List<String>.unmodifiable(next),
+      pendingDeletedPhotoUrls: List<String>.unmodifiable(pending),
+    );
   }
 
   void reorderUploadedPhotos(int oldIndex, int newIndex) {

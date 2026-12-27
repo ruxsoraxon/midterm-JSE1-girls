@@ -103,6 +103,15 @@ class _ManagePhotosScreenState extends ConsumerState<ManagePhotosScreen> {
       return;
     }
     setState(() => _errorMessage = null);
+    final isExistingPhoto = ref
+        .read(listingDraftProvider)
+        .initialPhotoUrls
+        .contains(url);
+    if (isExistingPhoto) {
+      // Defer deleting existing storage objects until the listing save succeeds.
+      ref.read(listingDraftProvider.notifier).removeUploadedPhotoAt(index);
+      return;
+    }
     try {
       await ref
           .read(listingPhotoStorageProvider)

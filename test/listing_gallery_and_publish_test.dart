@@ -354,4 +354,101 @@ void main() {
       expect(find.text('1 / 1'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'editing existing listing defers photo deletion on cancel/failure and deletes after save',
+    (tester) async {
+      final storage = _FakePhotoStorage();
+      final container = await _createSignedInContainer(storage: storage);
+      addTearDown(container.dispose);
+
+      final userId = container.read(authSessionProvider)!.userId;
+      final existing = Listing(
+        id: 'existing-1',
+        landlordId: userId,
+        title: _sampleFormData.title,
+        description: _sampleFormData.description,
+        district: _sampleFormData.district,
+        address: _sampleFormData.address,
+        monthlyRentUzs: _sampleFormData.monthlyRentUzs,
+        roomCount: _sampleFormData.roomCount,
+        propertyType: _sampleFormData.propertyType,
+        amenities: const ['Wi-Fi'],
+        photoUrls: const ['sample://listing-photos/existing_1.png'],
+        isAvailable: true,
+        createdAt: DateTime(2026, 12, 1),
+        latitude: 41.3407,
+        longitude: 69.2878,
+      );
+      container
+          .read(listingDraftProvider.notifier)
+          .loadExistingListing(existing, contactPhone: '+998901234567');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ManagePhotosScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('manage_remove_photo_0')));
+      await tester.pumpAndSettle();
+
+      // Backing out / not saving yet must NOT delete the live storage object.
+      expect(storage.deletedUrls, isEmpty);
+      expect(container.read(listingDraftProvider).pendingDeletedPhotoUrls, [
+        'sample://listing-photos/existing_1.png',
+      ]);
+
+      // If publishing fails validation (e.g. missing phone), storage is still untouched.
+      container
+          .read(listingDraftProvider.notifier)
+          .updateRentAndAmenities(
+            monthlyRentUzs: 3500000,
+            amenities: const ['Wi-Fi'],
+            isAvailable: true,
+            contactPhone: '',
+          );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ListingPreviewScreen(
+              data: _sampleFormData,
+              enablePublish: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('preview_publish_button')),
+      );
+      await tester.tap(find.byKey(const Key('preview_publish_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('preview_publish_error')), findsOneWidget);
+      expect(storage.deletedUrls, isEmpty);
+
+      // Once saving succeeds, the deferred deletion runs.
+      container
+          .read(listingDraftProvider.notifier)
+          .updateRentAndAmenities(
+            monthlyRentUzs: 3500000,
+            amenities: const ['Wi-Fi'],
+            isAvailable: true,
+            contactPhone: '+998901234567',
+          );
+      await tester.tap(find.byKey(const Key('preview_publish_button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('preview_publish_confirmation')),
+        findsOneWidget,
+      );
+      expect(storage.deletedUrls, ['sample://listing-photos/existing_1.png']);
+    },
+  );
 }

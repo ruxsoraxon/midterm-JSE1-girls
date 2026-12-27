@@ -9,6 +9,7 @@ import 'landlord_listing_validators.dart';
 import 'landlord_listings_repository.dart';
 import 'landlord_only_screen.dart';
 import 'listing_draft.dart';
+import 'listing_photo_storage.dart';
 
 class RentAmenitiesScreen extends ConsumerStatefulWidget {
   const RentAmenitiesScreen({super.key});
@@ -97,6 +98,12 @@ class _RentAmenitiesScreenState extends ConsumerState<RentAmenitiesScreen> {
       await ref
           .read(landlordListingsServiceProvider)
           .saveListing(session: session, draft: draft, publish: true);
+      final storage = ref.read(listingPhotoStorageProvider);
+      for (final deletedUrl in draft.pendingDeletedPhotoUrls) {
+        try {
+          await storage.deletePhoto(session: session, pathOrUrl: deletedUrl);
+        } catch (_) {}
+      }
       ref.read(listingDraftProvider.notifier).clear();
       ref.invalidate(myLandlordListingsProvider);
       ref.invalidate(landlordContactPhoneProvider);

@@ -9,6 +9,7 @@ import '../formatters.dart';
 import '../landlord_dashboard/landlord_listing_validators.dart';
 import '../landlord_dashboard/landlord_listings_repository.dart';
 import '../landlord_dashboard/listing_draft.dart';
+import '../landlord_dashboard/listing_photo_storage.dart';
 import '../models/listing.dart';
 import 'listing_form_data.dart';
 import 'listing_photo_image.dart';
@@ -201,6 +202,14 @@ class _PublishSectionState extends ConsumerState<_PublishSection> {
       final saved = await ref
           .read(landlordListingsServiceProvider)
           .saveListing(session: session!, draft: draft, publish: true);
+      final storage = ref.read(listingPhotoStorageProvider);
+      for (final deletedUrl in draft.pendingDeletedPhotoUrls) {
+        try {
+          await storage.deletePhoto(session: session, pathOrUrl: deletedUrl);
+        } catch (_) {
+          // Best-effort cleanup after the listing row is already saved.
+        }
+      }
       ref.invalidate(myLandlordListingsProvider);
       ref.invalidate(landlordContactPhoneProvider);
       ref.invalidate(loadListingsProvider);
