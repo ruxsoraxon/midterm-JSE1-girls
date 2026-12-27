@@ -130,6 +130,6 @@ void main() {
     expect(find.text(_listingTitle), findsOneWidget);
     expect(find.text('Preferred time: Saturday after 3 pm'), findsOneWidget);
     expect(find.text('Name: Aziza'), findsOneWidget);
-    expect(find.text('Phone: +998 90 123 45 67'), findsOneWidget);
+    expect(find.text('Phone: +998901234567'), findsOneWidget);
   });
 }

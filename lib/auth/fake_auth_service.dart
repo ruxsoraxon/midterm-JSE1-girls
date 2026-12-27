@@ -7,7 +7,7 @@ class _FakeAccount {
     required this.email,
     required this.password,
     required this.confirmed,
-  });
+  }) : displayName = email.split('@').first;
 
   final String id;
   final String email;
@@ -15,6 +15,7 @@ class _FakeAccount {
   bool confirmed;
   UserRole role = UserRole.student;
   bool roleSelected = false;
+  String displayName;
   String? phone;
 }
 
@@ -24,9 +25,12 @@ class FakeAuthService implements AuthService {
 
   final bool requireEmailConfirmation;
 
-  /// While set, signUp, signIn, restoreSession and selectRole throw this
-  /// failure.
+  /// While set, every method that talks to the backend throws this failure.
   AuthFailureReason? failWith;
+
+  /// Test helpers: the emails the "backend" was asked to send to.
+  final List<String> passwordResetRequests = [];
+  final List<String> confirmationResends = [];
 
   final Map<String, _FakeAccount> _accounts = {};
   int _nextId = 1;
@@ -39,6 +43,9 @@ class FakeAuthService implements AuthService {
   /// Test helper: the phone stored on the profile.
   String? phoneFor(String email) => _accounts[_key(email)]?.phone;
 
+  /// Test helper: the display name stored on the profile.
+  String? displayNameFor(String email) => _accounts[_key(email)]?.displayName;
+
   String _key(String email) => email.trim().toLowerCase();
 
   String _refreshTokenFor(_FakeAccount account) => 'fake-refresh-${account.id}';
@@ -50,6 +57,14 @@ class FakeAuthService implements AuthService {
     }
   }
 
+  _FakeAccount _accountFor(AuthSession session) {
+    final account = _accounts[_key(session.email)];
+    if (account == null) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    return account;
+  }
+
   AuthSession _sessionFor(_FakeAccount account) => AuthSession(
     userId: account.id,
     email: account.email,
@@ -57,6 +72,12 @@ class FakeAuthService implements AuthService {
     roleSelected: account.roleSelected,
     accessToken: 'fake-token-${account.id}',
     refreshToken: _refreshTokenFor(account),
+  );
+
+  AccountProfile _profileFor(_FakeAccount account) => AccountProfile(
+    displayName: account.displayName,
+    role: account.role,
+    phone: account.phone,
   );
 
   @override
@@ -107,16 +128,25 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<void> requestPasswordReset(String email) async {
+    _throwIfFailing();
+    passwordResetRequests.add(_key(email));
+  }
+
+  @override
+  Future<void> resendConfirmation(String email) async {
+    _throwIfFailing();
+    confirmationResends.add(_key(email));
+  }
+
+  @override
   Future<AuthSession> selectRole({
     required AuthSession session,
     required UserRole role,
     String? phone,
   }) async {
     _throwIfFailing();
-    final account = _accounts[_key(session.email)];
-    if (account == null) {
-      throw const AuthFailure(AuthFailureReason.unknown);
-    }
+    final account = _accountFor(session);
     account.role = role;
     account.roleSelected = true;
     final trimmedPhone = phone?.trim();
@@ -124,6 +154,33 @@ class FakeAuthService implements AuthService {
       account.phone = trimmedPhone;
     }
     return _sessionFor(account);
+  }
+
+  @override
+  Future<AccountProfile> loadProfile({required AuthSession session}) async {
+    _throwIfFailing();
+    return _profileFor(_accountFor(session));
+  }
+
+  @override
+  Future<AccountProfile> updateProfile({
+    required AuthSession session,
+    required String displayName,
+    String? phone,
+  }) async {
+    _throwIfFailing();
+    final account = _accountFor(session);
+    final trimmedPhone = phone?.trim();
+    final newPhone = (trimmedPhone == null || trimmedPhone.isEmpty)
+        ? null
+        : trimmedPhone;
+    // The database refuses a landlord without a phone.
+    if (account.role == UserRole.landlord && newPhone == null) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    account.displayName = displayName.trim();
+    account.phone = newPhone;
+    return _profileFor(account);
   }
 
   @override

@@ -273,4 +273,102 @@ void main() {
       _failure(AuthFailureReason.network),
     );
   });
+
+  test('requestPasswordReset posts only the email', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/auth/v1/recover');
+      expect(jsonDecode(request.body), {'email': 'ali@example.com'});
+      return _json({});
+    });
+
+    await _service(client).requestPasswordReset(' ali@example.com ');
+  });
+
+  test('resendConfirmation asks for a new signup email', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/auth/v1/resend');
+      expect(jsonDecode(request.body), {
+        'type': 'signup',
+        'email': 'ali@example.com',
+      });
+      return _json({});
+    });
+
+    await _service(client).resendConfirmation('ali@example.com');
+  });
+
+  test('a rate-limited email request maps to rateLimited', () async {
+    final client = MockClient(
+      (request) async => _json({
+        'code': 429,
+        'error_code': 'over_email_send_rate_limit',
+        'msg': 'Too many emails',
+      }, 429),
+    );
+
+    await expectLater(
+      _service(client).requestPasswordReset('ali@example.com'),
+      _failure(AuthFailureReason.rateLimited),
+    );
+    await expectLater(
+      _service(client).resendConfirmation('ali@example.com'),
+      _failure(AuthFailureReason.rateLimited),
+    );
+  });
+
+  test('loadProfile reads the name, phone and role', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/rest/v1/profiles');
+      expect(request.url.queryParameters['select'], 'display_name,phone,role');
+      expect(request.url.queryParameters['id'], 'eq.user-1');
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      return _json([
+        {
+          'display_name': 'Ali Valiev',
+          'phone': '+998901234567',
+          'role': 'landlord',
+        },
+      ]);
+    });
+
+    final profile = await _service(client).loadProfile(session: _session);
+
+    expect(profile.displayName, 'Ali Valiev');
+    expect(profile.phone, '+998901234567');
+    expect(profile.role, UserRole.landlord);
+  });
+
+  test(
+    'updateProfile sends the name and phone, and null clears the phone',
+    () async {
+      final bodies = <Map<String, dynamic>>[];
+      final client = MockClient((request) async {
+        expect(request.method, 'PATCH');
+        expect(request.url.queryParameters['id'], 'eq.user-1');
+        expect(
+          request.url.queryParameters['select'],
+          'display_name,phone,role',
+        );
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return _json([
+          {'display_name': 'Ali Valiev', 'phone': null, 'role': 'student'},
+        ]);
+      });
+
+      await _service(client).updateProfile(
+        session: _session,
+        displayName: ' Ali Valiev ',
+        phone: '+998901234567',
+      );
+      await _service(client)
+          .updateProfile(session: _session, displayName: 'Ali Valiev');
+
+      expect(bodies[0], {
+        'display_name': 'Ali Valiev',
+        'phone': '+998901234567',
+      });
+      expect(bodies[1], {'display_name': 'Ali Valiev', 'phone': null});
+    },
+  );
 }

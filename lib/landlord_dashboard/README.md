@@ -9,9 +9,7 @@ its validation rules, and the dashboard and My listings screens.
   each step without losing the others.
 - `landlord_listing_validators.dart`: address, Tashkent coordinates, rent in
   UZS, amenities and publish-phone rules.
-- `uz_phone.dart`: `UzbekPhone`, which accepts `+998 90 123 45 67`,
-  `998 90 123 45 67` and the nine-digit local form and normalizes them to
-  `+998901234567`.
+-  `uz_phone.dart`: `UzbekPhone`, a thin wrapper around `AuthValidators.       normalizePhone`   so the whole app shares one Uzbekistan phone rule (`+998 90 123 45 67`, `998 90 123 45 67`, `00998 …` and the nine-digit local form, saved as `+998901234567`).
 - `landlord_listings_repository.dart`: loads and saves a landlord's listings and
   contact phone. Supabase mode uses the REST API with the signed-in token;
   sample mode keeps data in memory.

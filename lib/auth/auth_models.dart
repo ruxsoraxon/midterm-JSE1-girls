@@ -41,11 +41,27 @@ class AuthSession {
   );
 }
 
+/// What the profile table holds about the signed-in person.
+class AccountProfile {
+  const AccountProfile({
+    required this.displayName,
+    required this.role,
+    this.phone,
+  });
+
+  final String displayName;
+  final UserRole role;
+
+  /// Unverified contact detail, stored as +998 and nine digits.
+  final String? phone;
+}
+
 enum AuthFailureReason {
   invalidCredentials,
   emailAlreadyRegistered,
   emailNotConfirmed,
   weakPassword,
+  rateLimited,
   network,
   unknown,
 }

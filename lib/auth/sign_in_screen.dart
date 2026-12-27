@@ -8,6 +8,7 @@ import 'auth_navigation.dart';
 import 'auth_providers.dart';
 import 'auth_validators.dart';
 import 'password_form_field.dart';
+import 'resend_confirmation_button.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -22,6 +23,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _passwordController = TextEditingController();
   bool _submitting = false;
   String? _errorMessage;
+  String? _unconfirmedEmail;
 
   @override
   void dispose() {
@@ -42,6 +44,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     setState(() {
       _submitting = true;
       _errorMessage = null;
+      _unconfirmedEmail = null;
     });
     try {
       final session = await ref
@@ -58,7 +61,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       if (!mounted) {
         return;
       }
-      setState(() => _errorMessage = authFailureMessage(failure.reason));
+      setState(() {
+        _errorMessage = authFailureMessage(failure.reason);
+        if (failure.reason == AuthFailureReason.emailNotConfirmed) {
+          _unconfirmedEmail = _emailController.text.trim();
+        }
+      });
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
@@ -111,6 +119,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const Key('auth_forgot_password_button'),
+                        onPressed: () => context.pushNamed(
+                          'forgot-password',
+                          extra: _emailController.text.trim(),
+                        ),
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
                     if (_errorMessage != null) ...[
                       const SizedBox(height: 16),
                       Text(
@@ -118,6 +137,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         key: const Key('auth_error_text'),
                         style: TextStyle(color: theme.colorScheme.error),
                       ),
+                      if (_unconfirmedEmail != null)
+                        ResendConfirmationButton(email: _unconfirmedEmail!),
                     ],
                     const SizedBox(height: 24),
                     FilledButton(

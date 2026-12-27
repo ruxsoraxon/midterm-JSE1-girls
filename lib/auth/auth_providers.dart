@@ -104,6 +104,21 @@ class AuthSessionNotifier extends Notifier<AuthSession?> {
     return updated;
   }
 
+  Future<AccountProfile> updateProfile({
+    required String displayName,
+    String? phone,
+  }) async {
+    final current = state;
+    if (current == null) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    return _service.updateProfile(
+      session: current,
+      displayName: displayName,
+      phone: phone,
+    );
+  }
+
   Future<void> signOut() async {
     final current = state;
     state = null;

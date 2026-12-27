@@ -8,6 +8,7 @@ import 'auth_providers.dart';
 import 'auth_validators.dart';
 import 'auth_navigation.dart';
 import 'password_form_field.dart';
+import 'resend_confirmation_button.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -214,6 +215,7 @@ class _CheckEmailNotice extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
+        ResendConfirmationButton(email: email),
         FilledButton(
           key: const Key('auth_go_to_sign_in_button'),
           onPressed: () => context.pushReplacementNamed('sign-in'),

@@ -306,10 +306,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Profile phone is now reused on the viewing request form.
-        expect(
-          find.text('Your profile phone: +998 90 111 22 33'),
-          findsOneWidget,
-        );
+        expect(find.text('Your profile phone: +998901112233'), findsOneWidget);
         expect(
           find.byKey(const Key('contact_submit_viewing_button')),
           findsOneWidget,

@@ -16,6 +16,8 @@ on the role screen, as unverified contact info.
 - `auth_navigation.dart`: where a signed-in account goes next.
 - `sign_in_screen.dart`, `sign_up_screen.dart`, `role_selection_screen.dart`.
 - `session_store.dart`, `shared_preferences_session_store.dart`, `password_form_field.dart`.
+- `forgot_password_screen.dart`: starts a password reset by email.
+- `resend_confirmation_button.dart`: sends the confirmation email again.
 
 ## Main flow
 1. Sign up with email and password. If Supabase requires email confirmation,
