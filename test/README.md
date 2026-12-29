@@ -22,3 +22,5 @@ screen.
 - `profile_setup_test.dart` covers the profile setup screen.
 - `account_settings_test.dart` covers the settings screen, phone saving and sign-out.
 - `account_entry_points_test.dart` covers the Welcome button and the account menu.
+- `listing_photo_storage_test.dart` covers sample and Supabase listing photo storage uploads/deletes and draft photo URL ordering.
+- `listing_gallery_and_publish_test.dart` covers the student gallery, owner-only photo management (upload failure, reorder, remove), and preview publish validation/confirmation using a fake storage provider.

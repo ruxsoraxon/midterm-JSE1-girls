@@ -20,7 +20,10 @@ The map pin and photo picker from the plan are not part of this folder.
   (students welcome by default) and calls `onSubmitted` with a
   `ListingFormData` when every field is valid.
 - `listing_preview_screen.dart`: displays the submitted form data for review;
-  it does not save or publish a listing.
+  when opened from the landlord photo flow, validates and publishes the listing
+  and links to the published listing details.
+- `listing_photo_image.dart`: shared widget that renders `sample://`, `http(s)://`,
+  and `assets/` listing photo URLs with a placeholder fallback.
 
 ## Main flow
 1. The landlord fills in address, rent, audience and description.

@@ -74,7 +74,7 @@ class LandlordListingsService {
   static const _listingColumns =
       'id,landlord_id,title,description,district,address,'
       'monthly_rent_uzs,room_count,property_type,amenities,'
-      'is_available,latitude,longitude,audience,created_at';
+      'is_available,latitude,longitude,audience,created_at,photo_urls';
 
   String get _baseUrl {
     final raw = config!.url;
@@ -183,6 +183,11 @@ class LandlordListingsService {
     required ListingDraft draft,
     required bool publish,
   }) async {
+    if (session.role != UserRole.landlord) {
+      throw const LandlordListingsException(
+        'Only the listing owner can publish this listing.',
+      );
+    }
     final phone = UzbekPhone.normalize(draft.contactPhone);
     if (publish) {
       if (phone == null) {
@@ -206,6 +211,20 @@ class LandlordListingsService {
     }
 
     if (config == null) {
+      if (draft.editingListingId != null) {
+        final existing =
+            ref
+                .read(localLandlordOverridesProvider)
+                .listingsById[draft.editingListingId] ??
+            ref
+                .read(listingRepositoryProvider)
+                .getListingById(draft.editingListingId!);
+        if (existing != null && existing.landlordId != session.userId) {
+          throw const LandlordListingsException(
+            'Only the listing owner can publish this listing.',
+          );
+        }
+      }
       if (phone != null) {
         ref
             .read(localLandlordOverridesProvider.notifier)
@@ -224,7 +243,7 @@ class LandlordListingsService {
         roomCount: draft.roomCount,
         propertyType: draft.propertyType,
         amenities: List<String>.unmodifiable(draft.amenities),
-        photoUrls: const ['assets/app_icon.png'],
+        photoUrls: List<String>.unmodifiable(draft.uploadedPhotoUrls),
         isAvailable: draft.isAvailable,
         createdAt: DateTime.now(),
         latitude: draft.latitude,
@@ -232,8 +251,6 @@ class LandlordListingsService {
         forWhom: draft.audience,
       );
       ref.read(localLandlordOverridesProvider.notifier).upsertListing(saved);
-      ref.invalidate(myLandlordListingsProvider);
-      ref.invalidate(landlordContactPhoneProvider);
       return saved;
     }
 
@@ -266,6 +283,7 @@ class LandlordListingsService {
       'latitude': draft.latitude,
       'longitude': draft.longitude,
       'audience': _audienceToDb(draft.audience),
+      'photo_urls': draft.uploadedPhotoUrls,
     };
 
     final headers = {
@@ -303,11 +321,7 @@ class LandlordListingsService {
       throw const LandlordListingsException('Server returned no listing row.');
     }
     final firstMap = (decoded.first as Map).cast<String, dynamic>();
-    final saved = Listing.fromMap(firstMap);
-    ref.invalidate(myLandlordListingsProvider);
-    ref.invalidate(landlordContactPhoneProvider);
-    ref.invalidate(loadListingsProvider);
-    return saved;
+    return Listing.fromMap(firstMap);
   }
 
   static String _audienceToDb(ListingAudience audience) => switch (audience) {

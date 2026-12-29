@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/listing_repository.dart';
 import '../formatters.dart';
+import '../listing_form/listing_photo_image.dart';
 import '../models/listing.dart';
 import '../saved/saved_providers.dart';
 
@@ -106,7 +107,13 @@ class _ListingDetails extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _ListingImage(photoUrls: listing.photoUrls),
+        _ListingImage(
+          photoUrls: listing.photoUrls,
+          onTap: () => context.pushNamed(
+            'listing-gallery',
+            pathParameters: {'id': listing.id},
+          ),
+        ),
         const SizedBox(height: 20),
         Text(listing.title, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
@@ -197,9 +204,10 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _ListingImage extends StatelessWidget {
-  const _ListingImage({required this.photoUrls});
+  const _ListingImage({required this.photoUrls, required this.onTap});
 
   final List<String> photoUrls;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -211,15 +219,37 @@ class _ListingImage extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        height: 220,
-        child: photoUrls.isEmpty
-            ? placeholder
-            : Image.asset(
-                photoUrls.first,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => placeholder,
-              ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const Key('listing_details_gallery_trigger'),
+          onTap: onTap,
+          child: SizedBox(
+            height: 220,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                photoUrls.isEmpty
+                    ? placeholder
+                    : ListingPhotoImage(photoUrl: photoUrls.first),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: FilledButton.tonalIcon(
+                    key: const Key('view_gallery_button'),
+                    onPressed: onTap,
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(
+                      photoUrls.isEmpty
+                          ? 'View gallery'
+                          : 'View gallery (${photoUrls.length})',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

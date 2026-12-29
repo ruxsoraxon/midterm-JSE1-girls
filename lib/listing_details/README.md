@@ -9,7 +9,9 @@ listing's landlord profile.
 
 ## Files
 - `listing_details_screen.dart`: renders the listing, an unknown-ID state, and
-  the link to the landlord profile.
+  the link to the landlord profile and photo gallery.
+- `listing_gallery_screen.dart`: student-facing swipeable photo gallery with
+  page indicator and thumbnail strip.
 
 ## Main flow
 1. A student selects a result card in `lib/explore/`.
