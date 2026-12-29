@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../ai/listing_photo_classifier.dart';
 import 'listing_form_data.dart';
 import 'listing_form_validators.dart';
 import 'listing_photo_picker.dart';
@@ -11,11 +14,13 @@ class CreateListingFormScreen extends StatefulWidget {
     super.key,
     this.onSubmitted,
     this.photoPicker,
+    this.photoClassifier,
     this.initialData,
   });
 
   final ValueChanged<ListingFormData>? onSubmitted;
   final ListingPhotoPicker? photoPicker;
+  final ListingPhotoClassifier? photoClassifier;
   final ListingFormData? initialData;
 
   @override
@@ -34,8 +39,28 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
   final List<ListingPhoto> _photos = [];
   late final ListingPhotoPicker _photoPicker =
       widget.photoPicker ?? GalleryListingPhotoPicker();
+  late final ListingPhotoClassifier _photoClassifier =
+      widget.photoClassifier ?? TeachableListingPhotoClassifier();
+  Future<void>? _classifierLoad;
+  bool _classifierLoaded = false;
+  bool _checkingPhotos = false;
   String? _propertyType;
   ListingFormAudience _audience = ListingFormAudience.studentsWelcome;
+
+  Future<void> _loadClassifier() async {
+    try {
+      await _photoClassifier.load();
+      if (mounted) {
+        setState(() => _classifierLoaded = true);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Listing photo classifier failed to load: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        setState(() => _classifierLoaded = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -60,6 +85,7 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
 
   @override
   void dispose() {
+    unawaited(_photoClassifier.close());
     _titleController.dispose();
     _addressController.dispose();
     _districtController.dispose();
@@ -78,7 +104,9 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     final List<ListingPhoto> picked;
     try {
       picked = await _photoPicker.pickPhotos(limit: remaining);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Listing photo picker failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) {
         return;
       }
@@ -92,6 +120,10 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     }
 
     setState(() => _photos.addAll(picked.take(remaining)));
+    await _checkPickedPhotos(picked.take(remaining).toList(growable: false));
+    if (!mounted) {
+      return;
+    }
     if (picked.length > remaining) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -101,8 +133,221 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     }
   }
 
+  Future<void> _checkPickedPhotos(List<ListingPhoto> photos) async {
+    if (photos.isEmpty) {
+      return;
+    }
+
+    setState(() => _checkingPhotos = true);
+    try {
+      await (_classifierLoad ??= _loadClassifier());
+      if (!mounted) {
+        return;
+      }
+      if (!_classifierLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Photo checking is unavailable. You can still continue.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      for (final photo in photos) {
+        var candidate = photo;
+        while (true) {
+          if (!_photos.contains(candidate)) {
+            break;
+          }
+          final ListingPhotoPrediction prediction;
+          try {
+            prediction = await _photoClassifier.classify(candidate.bytes);
+          } catch (error, stackTrace) {
+            debugPrint('Listing photo classification failed: $error');
+            debugPrintStack(stackTrace: stackTrace);
+            if (!mounted) {
+              return;
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Could not check "${candidate.name}". You can still continue.',
+                ),
+              ),
+            );
+            break;
+          }
+          if (!mounted) {
+            return;
+          }
+          if (prediction.label != 'unrelated') {
+            break;
+          }
+
+          final action = await showDialog<_PhotoWarningAction>(
+            context: context,
+            builder: (dialogContext) => Dialog(
+              key: const Key('listing_photo_warning'),
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 28,
+                vertical: 24,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: Theme.of(dialogContext).colorScheme.tertiary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Check this photo',
+                              style: Theme.of(dialogContext)
+                                  .textTheme
+                                  .titleLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: ColoredBox(
+                          color: Theme.of(dialogContext)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          child: SizedBox(
+                            height: 176,
+                            child: Image.memory(
+                              candidate.bytes,
+                              key: const Key('warning_photo_preview'),
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Center(
+                                    child: Icon(
+                                      Icons.image_not_supported_outlined,
+                                    ),
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'This image may not show an apartment or room.',
+                        style: Theme.of(dialogContext).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        key: const Key('continue_with_photo'),
+                        onPressed: () =>
+                            Navigator.of(dialogContext)
+                                .pop(_PhotoWarningAction.keep),
+                        child: const Text('Keep photo'),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            key: const Key('replace_flagged_photo'),
+                            onPressed: () =>
+                                Navigator.of(dialogContext)
+                                    .pop(_PhotoWarningAction.replace),
+                            icon: const Icon(Icons.swap_horiz),
+                            label: const Text('Replace'),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            key: const Key('remove_flagged_photo'),
+                            onPressed: () =>
+                                Navigator.of(dialogContext)
+                                    .pop(_PhotoWarningAction.remove),
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Remove'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          if (!mounted) {
+            return;
+          }
+          if (action == _PhotoWarningAction.remove) {
+            _removePhotoByObject(candidate);
+            break;
+          }
+          if (action == _PhotoWarningAction.replace) {
+            final replacement = await _replacePhoto(candidate);
+            if (!mounted || replacement == null) {
+              break;
+            }
+            candidate = replacement;
+            continue;
+          }
+          break;
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _checkingPhotos = false);
+      }
+    }
+  }
+
+  Future<ListingPhoto?> _replacePhoto(ListingPhoto photo) async {
+    if (!_photos.contains(photo)) {
+      return null;
+    }
+
+    final List<ListingPhoto> replacements;
+    try {
+      replacements = await _photoPicker.pickPhotos(limit: 1);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the photo picker.')),
+        );
+      }
+      return null;
+    }
+    if (!mounted || replacements.isEmpty) {
+      return null;
+    }
+
+    final replacement = replacements.first;
+    final currentIndex = _photos.indexOf(photo);
+    if (currentIndex < 0) {
+      return null;
+    }
+    setState(() => _photos[currentIndex] = replacement);
+    return replacement;
+  }
+
   void _removePhoto(int index) {
     setState(() => _photos.removeAt(index));
+  }
+
+  void _removePhotoByObject(ListingPhoto photo) {
+    final index = _photos.indexOf(photo);
+    if (index >= 0) {
+      _removePhoto(index);
+    }
   }
 
   void _handleSubmit() {
@@ -257,11 +502,14 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   key: const Key('add_photos_button'),
-                  onPressed: _photos.length >= maxListingPhotos
+                  onPressed:
+                      _photos.length >= maxListingPhotos || _checkingPhotos
                       ? null
                       : _addPhotos,
                   icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Add photos'),
+                  label: Text(
+                    _checkingPhotos ? 'Checking photos...' : 'Add photos',
+                  ),
                 ),
                 if (_photos.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -281,3 +529,5 @@ class _CreateListingFormScreenState extends State<CreateListingFormScreen> {
     );
   }
 }
+
+enum _PhotoWarningAction { keep, remove, replace }
