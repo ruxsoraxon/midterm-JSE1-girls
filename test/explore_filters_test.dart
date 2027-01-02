@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:real_landlords_for_students/data/listing_repository.dart';
+import 'package:real_landlords_for_students/explore/explore_providers.dart';
 import 'package:real_landlords_for_students/explore/explore_screen.dart';
 import 'package:real_landlords_for_students/models/listing.dart';
 
@@ -122,6 +123,29 @@ void main() {
         find.byKey(const Key('explore_clear_filters_button')),
         findsNothing,
       );
+    });
+
+    testWidgets('the fields follow changes made on other screens', (
+      tester,
+    ) async {
+      await _pumpExplore(tester);
+      await _enterMaxRent(tester, '3000000');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ExploreScreen)),
+      );
+      String text(String key) =>
+          tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+      // What Apply on the Filters route does.
+      container.read(exploreQueryProvider.notifier).setQuery('chilonzor');
+      container.read(exploreMaxRentProvider.notifier).setMaxRent(4000000);
+      await tester.pumpAndSettle();
+      expect(text('explore_search_field'), 'chilonzor');
+      expect(text('explore_max_rent_field'), '4000000');
+
+      container.read(exploreMaxRentProvider.notifier).clear();
+      await tester.pumpAndSettle();
+      expect(text('explore_max_rent_field'), isEmpty);
     });
 
     testWidgets('filters by maximum monthly rent (limit is inclusive)', (
@@ -359,7 +383,79 @@ void main() {
       expect(find.text('Amount in millions of UZS'), findsOneWidget);
     });
 
-    testWidgets('invalid rent shows an error and applies no limit', (
+    group('an invalid rent', () {
+      VoidCallback? onSeeResults(WidgetTester tester) => tester
+          .widget<FilledButton>(
+            find.byKey(const Key('explore_see_results_button')),
+          )
+          .onPressed;
+      String rentText(WidgetTester tester) => tester
+          .widget<TextField>(find.byKey(const Key('explore_max_rent_field')))
+          .controller!
+          .text;
+
+      testWidgets('keeps the last valid limit and blocks See results', (
+        tester,
+      ) async {
+        await _pumpExplore(tester);
+        await _enterMaxRent(tester, '3000000');
+        _expectVisible({'Room A', 'Room B'});
+
+        await _enterMaxRent(tester, '0');
+
+        // The rooms above the limit do not come back.
+        _expectVisible({'Room A', 'Room B'});
+        expect(
+          find.text(
+            'Enter an amount above 0, for example 3500000. '
+            'Still showing up to 3 000 000 UZS / month.',
+          ),
+          findsOneWidget,
+        );
+        expect(onSeeResults(tester), isNull);
+
+        await _enterMaxRent(tester, '4000000');
+        _expectVisible({'Room A', 'Room B', 'Room C'});
+        expect(onSeeResults(tester), isNotNull);
+      });
+
+      testWidgets('can be emptied to remove the limit', (tester) async {
+        await _pumpExplore(tester);
+        await _enterMaxRent(tester, '3000000');
+        await _enterMaxRent(tester, '0');
+        await _enterMaxRent(tester, '');
+
+        _expectVisible({'Room A', 'Room B', 'Room C', 'Room D'});
+        expect(onSeeResults(tester), isNotNull);
+      });
+
+      testWidgets('can be cleared when no limit was set', (tester) async {
+        await _pumpExplore(tester);
+        await _enterMaxRent(tester, '0');
+
+        await tester.tap(find.byKey(const Key('explore_clear_filters_button')));
+        await tester.pumpAndSettle();
+
+        expect(rentText(tester), isEmpty);
+        expect(onSeeResults(tester), isNotNull);
+      });
+
+      testWidgets('is replaced by the kept limit when the unit changes', (
+        tester,
+      ) async {
+        await _pumpExplore(tester);
+        await _enterMaxRent(tester, '3000000');
+        await _enterMaxRent(tester, '0');
+
+        await _selectUnit(tester, 'explore_rent_unit_millions');
+
+        expect(rentText(tester), '3');
+        _expectVisible({'Room A', 'Room B'});
+        expect(onSeeResults(tester), isNotNull);
+      });
+    });
+
+    testWidgets('invalid rent with no earlier limit shows every listing', (
       tester,
     ) async {
       await _pumpExplore(tester);

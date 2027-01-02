@@ -56,6 +56,16 @@ void main() {
     expect(second.read(authSessionProvider)?.roleSelected, isFalse);
   });
 
+  test('a sample account keeps its ID between app runs', () async {
+    Future<String> idFor(FakeAuthService service, String email) async =>
+        (await service.signUp(email: email, password: 'secret123'))!.userId;
+
+    final firstRun = await idFor(FakeAuthService(), 'a@example.com');
+    // Saved data is stored per ID, so another person must not get this one.
+    expect(await idFor(FakeAuthService(), 'b@example.com'), isNot(firstRun));
+    expect(await idFor(FakeAuthService(), 'A@example.com '), firstRun);
+  });
+
   test('signing out forgets the saved session', () async {
     final first = launchApp();
     final notifier = first.read(authSessionProvider.notifier);

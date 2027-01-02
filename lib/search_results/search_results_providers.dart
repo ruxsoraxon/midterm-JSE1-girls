@@ -25,7 +25,14 @@ class SelectedCampusNotifier extends Notifier<UniversityCampus?> {
 
   void select(UniversityCampus campus) => state = campus;
 
-  void clear() => state = null;
+  /// Removes the campus. "Nearest first" needs a campus, so that sort goes
+  /// back to newest first.
+  void clear() {
+    state = null;
+    if (ref.read(searchSortProvider) == ListingSort.nearest) {
+      ref.read(searchSortProvider.notifier).select(ListingSort.newest);
+    }
+  }
 }
 
 final selectedCampusProvider =
