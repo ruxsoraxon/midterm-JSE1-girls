@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/account_menu_button.dart';
 import '../auth/auth_providers.dart';
+import '../data/landlord_feedback_repository.dart';
 import '../explore/listing_card.dart';
 import '../models/landlord.dart';
 import 'landlord_profile_providers.dart';
@@ -15,7 +16,7 @@ class LandlordProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(landlordProfileProvider(landlordId));
+    final profileState = ref.watch(landlordProfileDetailsProvider(landlordId));
     final session = ref.watch(authSessionProvider);
     final isOwnAccount = session?.userId == landlordId;
 
@@ -34,11 +35,28 @@ class LandlordProfileScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: profile != null
-            ? _ProfileBody(profile: profile)
-            : isOwnAccount
-            ? const _NewLandlordWelcome()
-            : const _NotFound(),
+        child: profileState.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Could not load this landlord profile.'),
+                TextButton(
+                  onPressed: () => ref.invalidate(
+                    landlordProfileDetailsProvider(landlordId),
+                  ),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (profile) => profile != null
+              ? _ProfileBody(profile: profile)
+              : isOwnAccount
+              ? const _NewLandlordWelcome()
+              : const _NotFound(),
+        ),
       ),
     );
   }
@@ -125,6 +143,34 @@ class _ProfileBody extends StatelessWidget {
         const SizedBox(height: 12),
         _TrustCard(profile: profile),
         const SizedBox(height: 20),
+        OutlinedButton.icon(
+          key: const Key('all_active_landlord_listings_button'),
+          onPressed: () => context.pushNamed(
+            'landlord-active-listings',
+            pathParameters: {'id': profile.landlord.id},
+          ),
+          icon: const Icon(Icons.home_work_outlined),
+          label: const Text('View all active listings'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('full_trust_explanation_button'),
+          onPressed: () => context.pushNamed(
+            'landlord-trust-explanation',
+            pathParameters: {'id': profile.landlord.id},
+          ),
+          icon: const Icon(Icons.info_outline),
+          label: const Text('How the trust indicator works'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('all_landlord_reviews_button'),
+          onPressed: () => context.pushNamed(
+            'landlord-reviews',
+            pathParameters: {'id': profile.landlord.id},
+          ),
+          icon: const Icon(Icons.rate_review_outlined),
+          label: const Text('Read all student reviews'),
+        ),
+        const SizedBox(height: 12),
         Text('Listings', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         if (profile.listings.isEmpty)
@@ -203,19 +249,16 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _FeedbackCard extends StatelessWidget {
+class _FeedbackCard extends ConsumerWidget {
   const _FeedbackCard({required this.profile});
 
   final LandlordProfile profile;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final landlord = profile.landlord;
-    final reviews = landlord.reviewCount == 1
-        ? '1 student review'
-        : '${landlord.reviewCount} student reviews';
+    final reviews = ref.watch(landlordReviewsProvider(profile.landlord.id));
 
     return Card(
       margin: EdgeInsets.zero,
@@ -226,17 +269,39 @@ class _FeedbackCard extends StatelessWidget {
           children: [
             Text('Student feedback', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(Icons.star_rounded, color: colors.primary),
-                const SizedBox(width: 4),
-                Text(
-                  landlord.rating.toStringAsFixed(1),
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(width: 8),
-                Text(reviews, style: theme.textTheme.bodyMedium),
-              ],
+            reviews.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, stackTrace) =>
+                  const Text('Student feedback is temporarily unavailable.'),
+              data: (items) {
+                if (items.isEmpty) {
+                  return Text(
+                    'No student reviews yet.',
+                    style: theme.textTheme.bodyMedium,
+                  );
+                }
+                final average =
+                    items.fold<int>(
+                      0,
+                      (total, review) => total + review.rating,
+                    ) /
+                    items.length;
+                final countLabel = items.length == 1
+                    ? '1 student review'
+                    : '${items.length} student reviews';
+                return Row(
+                  children: [
+                    Icon(Icons.star_rounded, color: colors.primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      average.toStringAsFixed(1),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(countLabel, style: theme.textTheme.bodyMedium),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             Text('Landlord activity', style: theme.textTheme.titleMedium),
@@ -248,7 +313,7 @@ class _FeedbackCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Member since ${landlord.joinedAt.year}',
+              'Member since ${profile.landlord.joinedAt.year}',
               style: theme.textTheme.bodyMedium,
             ),
           ],

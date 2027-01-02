@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/landlord.dart';
 import '../models/listing.dart';
 
 class SupabaseConfig {
@@ -205,6 +206,25 @@ class SupabaseListingRepository {
   const SupabaseListingRepository(this._client);
 
   final SupabaseRestClient _client;
+
+  Future<Landlord?> getLandlordProfile(String id) async {
+    final rows = await _client.select(
+      'public_landlord_profiles',
+      columns: 'id,display_name,avatar_path,is_verified,created_at',
+      filters: {'id': 'eq.$id'},
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    return Landlord(
+      id: row['id'] as String,
+      name: row['display_name'] as String? ?? 'Landlord',
+      phone: '',
+      isVerified: row['is_verified'] as bool? ?? false,
+      trustSummary: '',
+      joinedAt: DateTime.parse(row['created_at'] as String),
+      avatarUrl: row['avatar_path'] as String?,
+    );
+  }
 
   Future<List<Listing>> getListings() async {
     final rows = await _client.select(

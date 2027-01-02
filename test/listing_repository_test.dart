@@ -14,8 +14,6 @@ void main() {
         phone: '+998 90 000 11 22',
         isVerified: true,
         trustSummary: 'Verified owner',
-        rating: 4.8,
-        reviewCount: 7,
         joinedAt: joinedAt,
         avatarUrl: 'https://example.com/avatar.png',
       );
@@ -24,9 +22,8 @@ void main() {
       expect(roundTrip, equals(landlord));
       expect(roundTrip.hashCode, equals(landlord.hashCode));
 
-      final updated = landlord.copyWith(rating: 4.9, reviewCount: 8);
-      expect(updated.rating, 4.9);
-      expect(updated.reviewCount, 8);
+      final updated = landlord.copyWith(name: 'Sardor A.');
+      expect(updated.name, 'Sardor A.');
       expect(updated.id, landlord.id);
       expect(updated, isNot(equals(landlord)));
     });

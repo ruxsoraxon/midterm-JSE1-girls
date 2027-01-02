@@ -221,8 +221,6 @@ class ListingRepository {
       phone: '+998 90 123 45 67',
       isVerified: true,
       trustSummary: 'Verified owner · Transparent student lease terms',
-      rating: 4.9,
-      reviewCount: 14,
       joinedAt: DateTime(2024, 9, 1),
     ),
     Landlord(
@@ -231,8 +229,6 @@ class ListingRepository {
       phone: '+998 93 456 78 90',
       isVerified: true,
       trustSummary: 'Verified owner · Quiet study-friendly apartments',
-      rating: 4.7,
-      reviewCount: 9,
       joinedAt: DateTime(2025, 1, 15),
     ),
     Landlord(
@@ -241,8 +237,6 @@ class ListingRepository {
       phone: '+998 97 789 01 23',
       isVerified: false,
       trustSummary: 'Newer host · Awaiting full document verification',
-      rating: 4.3,
-      reviewCount: 3,
       joinedAt: DateTime(2026, 8, 10),
     ),
   ];
